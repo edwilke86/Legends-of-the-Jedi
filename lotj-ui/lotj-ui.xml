@@ -1,0 +1,4165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE MudletPackage>
+<MudletPackage version="1.001">
+  <ScriptPackage>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>autoresearch</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>autoresearch</name>
+        <script>-- Based on AutoResearch script by @ZakattackLOTJ
+
+lotj = lotj or {}
+lotj.autoResearch = lotj.autoResearch or {}
+
+function lotj.autoResearch.log(text, precedingNewline)
+  if precedingNewline then
+    echo("\n")
+  end
+  cecho("[&lt;cyan&gt;LOTJ AutoResearch&lt;reset&gt;] "..text.."\n")
+end
+
+local subcommands = {{
+  args = {"start"},
+  action = function()
+    lotj.autoResearch.enabled = true
+    lotj.autoResearch.started = false
+    lotj.autoResearch.researchList = {}
+    lotj.autoResearch.log("Research list cleared.")
+
+    enableTrigger("autoresearch.grabSkills")
+    lotj.autoResearch.log("Retrieving research list...")
+    send("practice", false)
+  end,
+  helpText = "Get the practice list and automatically begin researching anything eligible for it. Must be in a library."
+},{
+  args = {"next"},
+  action = function()
+    if #(lotj.autoResearch.researchList or {}) == 0 then
+      lotj.autoResearch.log("Research list empty.")
+      lotj.autoResearch.enabled = false
+      return
+    end
+    
+    table.remove(lotj.autoResearch.researchList, 1)
+    expandAlias("autoresearch continue", false)
+  end,
+  helpText = "Resume researching the first skill in the current autoresearch list."
+},{
+  args = {"continue"},
+  action = function()
+    if #(lotj.autoResearch.researchList or {}) == 0 then
+      lotj.autoResearch.log("Research list empty.")
+      lotj.autoResearch.enabled = false
+      return
+    end
+    
+    local current = lotj.autoResearch.initialCount - #lotj.autoResearch.researchList + 1
+    lotj.autoResearch.log(current.."/"..lotj.autoResearch.initialCount..": Researching "..lotj.autoResearch.researchList[1].."...")
+    send("research "..lotj.autoResearch.researchList[1], false)
+  end,
+  helpText = "Skip to the next skill in the autoresearch list and begin researching it."
+},{
+  args = {"stop"},
+  action = function()
+    lotj.autoResearch.enabled = false
+    lotj.autoResearch.researchList = {}
+    lotj.autoResearch.log("Research list cleared.")
+  end,
+  helpText = "Clear the autoresearch list and disable triggers for continuing automatically."
+}}
+
+function lotj.autoResearch.command(args)
+  processCommand("autoresearch", subcommands, args)
+end</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>comlink-info</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>comlink-info</name>
+        <script>-- Comlink info script by Johnson
+-- Translated to Mudlet by Kbug
+
+lotj = lotj or {}
+lotj.comlinkInfo = lotj.comlinkInfo or {}
+
+function lotj.comlinkInfo.setup()
+  lotj.comlinkInfo.loadForChar()
+  lotj.setup.registerEventHandler("gmcp.Char.Info", lotj.comlinkInfo.loadForChar)
+end
+
+function lotj.comlinkInfo.log(text, precedingNewline)
+  if precedingNewline then
+    echo("\n")
+  end
+  cecho("[&lt;cyan&gt;LOTJ Comlinks&lt;reset&gt;] "..text.."\n")
+end
+
+function lotj.comlinkInfo.loadForChar()
+  local charName = gmcpVarByPath("Char.Info.name")
+  if charName and io.exists(getMudletHomeDir() .. "/comlinkdata_" .. charName .. ".lua") then
+    if charName == lotj.comlinkInfo.currentChar then
+      return
+    end
+
+    table.load(getMudletHomeDir() .. "/comlinkdata_" .. charName .. ".lua", lotj.comlinkInfo.comlinks)
+    if lotj.comlinkInfo.comlinks then
+      local comlinkCount = 0
+      for _, _ in pairs(lotj.comlinkInfo.comlinks) do
+        comlinkCount = comlinkCount+1
+      end
+
+      lotj.comlinkInfo.currentChar = charName
+      lotj.comlinkInfo.log("Loaded data for "..comlinkCount.." comlinks.")
+    end
+  end
+
+  if not lotj.comlinkInfo.comlinks then
+    lotj.comlinkInfo.comlinks = {}
+  end
+end
+
+function lotj.comlinkInfo.saveForChar()
+  local charName = gmcpVarByPath("Char.Info.name")
+  if charName then
+    table.save(getMudletHomeDir() .. "/comlinkdata_" .. charName .. ".lua", lotj.comlinkInfo.comlinks)
+  else
+    lotj.comlinkInfo.log("No character name detected for saving comlink data.")
+  end
+end
+
+function lotj.comlinkInfo.cleanupComlinkName(line)
+  line = line:gsub("%(Humming%)", '')
+  line = string.trim(line:gsub("%(%d+%)", ''))
+  line = line:gsub('"', '')
+  line = line:gsub("'", '')
+  return line
+end
+
+function lotj.comlinkInfo.registerComlink(comlinkName, channel, encryption)
+  local name = lotj.comlinkInfo.cleanupComlinkName(comlinkName)
+  local comlink = { channel = 0, encryption = 0 }
+  comlink = lotj.comlinkInfo.comlinks[name] or comlink -- load an existing comlink or make a new one
+  if channel ~= nil then -- got a channel
+    if comlink.channel ~= channel then -- new channel is different than existing channel
+      comlink.channel = tonumber(channel) or 0
+    end
+  end
+  if encryption ~= nil then -- got an encryption
+    if comlink.encryption ~= encryption then -- new encryption is different than existing
+      comlink.encryption = tonumber(encryption) or 0
+    end
+  end
+  lotj.comlinkInfo.comlinks[name] = comlink -- rip out quotation marks
+
+  lotj.comlinkInfo.saveForChar()
+end
+
+local subcommands = {{
+  args = {"reset"},
+  action = function()
+    lotj.comlinkInfo.comlinks = {}
+    lotj.comlinkInfo.log("Stored comlink data erased.")
+    lotj.comlinkInfo.saveForChar()
+  end,
+  helpText = "Deletes the stored comlink list."
+},{
+  args = {"delete", "comlink:string"},
+  action = function(name)
+    for i, v in pairs(lotj.comlinkInfo.comlinks) do
+      -- search by comlink keyword or note keyword
+      if string.find(i:lower(), name:lower(), 0, true) or (v.note and (string.find(v.note:lower(), name:lower(), 0, true))) then
+        lotj.comlinkInfo.log("Comlink '" .. i .. "' removed from stored comlinks.")
+        lotj.comlinkInfo.comlinks[i] = nil
+        lotj.comlinkInfo.saveForChar()
+        return
+      end
+    end
+    lotj.comlinkInfo.log("Comlink '" .. name .. "' not found in comlinks.")
+  end,
+  helpText = "Deletes the first comlink matching the specified keyword from the comlink list.\n"..
+    "Notice: Will match either the comlink description or the note attached to that comlink."
+},{
+  args = {"notes"},
+  action = function()
+    lotj.comlinkInfo.log("Listing all stored comlinks with notes:")
+    for i, v in pairs(lotj.comlinkInfo.comlinks) do
+      if v.note then
+        cecho("    &lt;dim_gray&gt;" .. i .. " &lt;yellow&gt;-&gt; &lt;dim_gray&gt;(Note:&lt;red&gt;" .. v.note .. "&lt;dim_gray&gt;)\n")
+      end
+    end
+  end,
+  helpText = "Prints a list of every comlink that has a note."
+},{
+  args = {"note", "comlink:string", "note:string?"},
+  action = function(com, note)
+    for i, v in pairs(lotj.comlinkInfo.comlinks) do
+      if string.find(i:lower(), com:lower(), 0, true) or (v.note and (string.find(v.note:lower(), com:lower(), 0, true))) then -- search by comlink keyword or note keyword
+        if note == "" or note == nil then
+          lotj.comlinkInfo.log("Removed '"..v.note.."' as note from comlink '"..i.."'.")
+          v.note = nil
+        else
+          v.note = note
+          lotj.comlinkInfo.log("Added '"..v.note.."' as note to comlink '"..i.."'.")
+        end
+        lotj.comlinkInfo.saveForChar()
+        return
+      end
+    end
+    lotj.comlinkInfo.log("Comlink '"..com.."' note found in comlinks.")
+  end,
+  helpText = "Adds a note to the first comlink matching the specified keyword.\n"..
+    "Notice: Will match either the comlink description or the note attached to that comlink.\n"..
+    "Use quotes around multi-word notes, as in: comlink note newbtech \"Secret channel for Anakin\""
+}}
+
+function lotj.comlinkInfo.command(args)
+  processCommand("comlinks", subcommands, args)
+end
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>info-panel</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>info-panel</name>
+        <script>lotj = lotj or {}
+lotj.infoPanel = lotj.infoPanel or {}
+
+
+function lotj.infoPanel.setup()
+  local basicStatsContainer = Geyser.Label:new({
+    h_stretch_factor = 0.9
+  }, lotj.layout.lowerInfoPanel)
+  local combatContainer = Geyser.Label:new({
+    h_stretch_factor = 0.9
+  }, lotj.layout.lowerInfoPanel)
+  local chatContainer = Geyser.Label:new({
+    h_stretch_factor = 1
+  }, lotj.layout.lowerInfoPanel)
+  local spaceContainer = Geyser.Label:new({
+    h_stretch_factor = 2.2
+  }, lotj.layout.lowerInfoPanel)
+
+  lotj.infoPanel.createBasicStats(basicStatsContainer)
+  lotj.infoPanel.createOpponentStats(combatContainer)
+  lotj.infoPanel.createChatInfo(chatContainer)
+  lotj.infoPanel.createSpaceStats(spaceContainer)
+end
+
+
+-- Utility functions
+local function gaugeFrontStyle(step1, step2, step3, step4, step5)
+  return [[
+    background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 ]]..step1..[[, stop: 0.1 ]]..step2..[[, stop: 0.49 ]]..step3..[[, stop: 0.5 ]]..step4..[[, stop: 1 ]]..step5..[[);
+    border-top: 1px black solid;
+    border-left: 1px black solid;
+    border-bottom: 1px black solid;
+    padding: 3px;
+  ]]
+end
+
+local function gaugeBackStyle(step1, step2, step3, step4, step5)
+  return [[
+    background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 ]]..step1..[[, stop: 0.1 ]]..step2..[[, stop: 0.49 ]]..step3..[[, stop: 0.5 ]]..step4..[[, stop: 1 ]]..step5..[[);
+    border-width: 1px;
+    border-color: black;
+    border-style: solid;
+    padding: 3px;
+  ]]
+end
+
+local function styleGaugeText(gauge, fontSize)
+  gauge.text:setStyleSheet([[
+    padding-right: ]]..(getFontSize()-2)..[[px;
+  ]])
+  gauge:setAlignment("r")
+  gauge:setFontSize(fontSize)
+end
+
+-- Wires up GMCP subscriptions for a gauge.
+-- statName is the short version of the stat name to show after the value (mv, hp, etc)
+local function wireGaugeUpdate(gauge, valueVarName, maxVarName, statName, eventName)
+  local function doUpdate()
+    local current = gmcpVarByPath(valueVarName) or 0
+    local max = gmcpVarByPath(maxVarName) or 0
+    if max &gt; 0 then
+      gauge:setValue(current, max, current.."/"..max.." "..statName)
+    else
+      gauge:setValue(0, 1, "")
+    end
+  end
+  lotj.setup.registerEventHandler(eventName, doUpdate)
+end
+
+
+function lotj.infoPanel.createBasicStats(container)
+  -- Health gauge
+  local healthGauge = Geyser.Gauge:new({
+    x="5%", y=4,
+    width="90%", height=16,
+  }, container)
+  healthGauge.front:setStyleSheet(gaugeFrontStyle("#f04141", "#ef2929", "#cc0000", "#a40000", "#cc0000"))
+  healthGauge.back:setStyleSheet(gaugeBackStyle("#3f1111", "#3f0707", "#330000", "#220000", "#330000"))
+  styleGaugeText(healthGauge, getFontSize()-1)
+  wireGaugeUpdate(healthGauge, "Char.Vitals.hp", "Char.Vitals.maxHp", "hp", "gmcp.Char.Vitals")
+  
+  local wimpyBar = Geyser.Label:new({
+    x=0, y=0,
+    width=2, height="100%",
+  }, healthGauge.back)
+  wimpyBar:setStyleSheet([[
+    background-color: yellow;
+  ]])
+
+  lotj.setup.registerEventHandler("gmcp.Char.Vitals", function()
+    if not gmcp.Char or not gmcp.Char.Vitals then return end
+
+    local health = gmcp.Char.Vitals.hp
+    local healthMax = gmcp.Char.Vitals.maxHp
+    local wimpy = gmcp.Char.Vitals.wimpy
+    if healthMax &gt; 0 then
+      if wimpy &gt; 0 and health &gt; 0 and wimpy &lt; health then
+        wimpyBar:show()
+        wimpyBar:move(math.floor(wimpy*100/health).."%", nil)
+      else
+        wimpyBar:hide()
+      end
+    end
+  end)
+
+  -- Movement gauge
+  local movementGauge = Geyser.Gauge:new({
+    x="5%", y=23,
+    width="90%", height=16,
+  }, container)
+  movementGauge.front:setStyleSheet(gaugeFrontStyle("#41f041", "#29ef29", "#00cc00", "#00a400", "#00cc00"))
+  movementGauge.back:setStyleSheet(gaugeBackStyle("#113f11", "#073f07", "#003300", "#002200", "#003300"))
+  styleGaugeText(movementGauge, getFontSize()-1)
+  wireGaugeUpdate(movementGauge, "Char.Vitals.move", "Char.Vitals.maxMove", "mv", "gmcp.Char.Vitals")
+
+  -- Mana gauge (will be hidden later if we do not have mana)
+  local manaGauge = Geyser.Gauge:new({
+    x="5%", y=42,
+    width="90%", height=16,
+  }, container)
+  manaGauge.front:setStyleSheet(gaugeFrontStyle("#4141f0", "#2929ef", "#0000cc", "#0000a4", "#0000cc"))
+  manaGauge.back:setStyleSheet(gaugeBackStyle("#11113f", "#07073f", "#000033", "#000022", "#000011"))
+  styleGaugeText(manaGauge, getFontSize()-1)
+  wireGaugeUpdate(manaGauge, "Char.Vitals.mana", "Char.Vitals.maxMana", "mn", "gmcp.Char.Vitals")
+  
+  lotj.setup.registerEventHandler("gmcp.Char.Vitals", function()
+    if not gmcp.Char or not gmcp.Char.Vitals then return end
+    local totalSpace = lotj.layout.lowerInfoPanelHeight
+    local manaMax = gmcp.Char.Vitals.maxMana or 0
+    if manaMax &gt; 0 then
+      local gaugeSpacing = math.floor(totalSpace/20)
+      local gaugeHeight = math.ceil(lotj.layout.lowerInfoPanelHeight/5 * 1.33)
+      local allGaugesHeight = gaugeHeight*3+gaugeSpacing*2
+      local gaugesStart = math.floor((totalSpace - allGaugesHeight)/2)
+
+      healthGauge:move(nil, gaugesStart)
+      healthGauge:resize(nil, gaugeHeight)
+      healthGauge:setFontSize(getFontSize()-1)
+  
+      movementGauge:move(nil, gaugesStart+gaugeHeight+gaugeSpacing)
+      movementGauge:resize(nil, gaugeHeight)
+      movementGauge:setFontSize(getFontSize()-1)
+  
+      manaGauge:show()
+      manaGauge:move(nil, gaugesStart+gaugeHeight*2+gaugeSpacing*2)
+      manaGauge:resize(nil, gaugeHeight)
+      manaGauge:setFontSize(getFontSize()-1)
+    else
+      local gaugeSpacing = math.floor(totalSpace/15)
+      local gaugeHeight = math.ceil(lotj.layout.lowerInfoPanelHeight/5 * 1.66)
+      local allGaugesHeight = gaugeHeight*2+gaugeSpacing
+      local gaugesStart = math.floor((totalSpace - allGaugesHeight)/2)
+
+      healthGauge:move(nil, gaugesStart)
+      healthGauge:resize(nil, gaugeHeight)
+      healthGauge:setFontSize(getFontSize())
+  
+      movementGauge:move(nil, gaugesStart+gaugeHeight+gaugeSpacing)
+      movementGauge:resize(nil, gaugeHeight)
+      movementGauge:setFontSize(getFontSize())
+  
+      manaGauge:hide()
+    end
+  end)
+end
+
+
+function lotj.infoPanel.createOpponentStats(container)
+  -- Opponent health gauge
+  local opponentGauge = Geyser.Gauge:new({
+    x="5%", y="10%",
+    width="90%", height="80%",
+  }, container)
+  opponentGauge.front:setStyleSheet(gaugeFrontStyle("#bd7833", "#bd6e20", "#994c00", "#703800", "#994c00"))
+  opponentGauge.back:setStyleSheet(gaugeBackStyle("#442511", "#441d08", "#331100", "#200900", "#331100"))
+  opponentGauge.text:setStyleSheet("padding: 10px;")
+  opponentGauge:setAlignment("c")
+  opponentGauge:setFontSize(getFontSize()-1)
+
+  local function update()
+    if not gmcp.Char.Enemy.name then
+      opponentGauge:setValue(0, 1, "Not fighting")
+      return
+    end
+
+    local opponentName = string.gsub(gmcp.Char.Enemy.name, "&amp;.", "")
+    if opponentName == "" then
+      opponentName = "Current target"
+    end
+    local opponentHealth = gmcp.Char.Enemy.percent
+    local opponentHealthMax = 100
+    opponentGauge:setValue(opponentHealth, opponentHealthMax, opponentName.."&lt;br&gt;"..opponentHealth.."%")
+  end
+  lotj.setup.registerEventHandler("gmcp.Char.Enemy", update)
+end
+
+
+function lotj.infoPanel.createChatInfo(container)
+  -- Commnet channel/code
+  local commnetInfo = Geyser.Label:new({
+    x="3%", y="10%",
+    width="94%", height="40%",
+  }, container)
+
+  local function updateCommnet()
+    local commChannel = gmcp.Char.Chat.commChannel
+    local commEncrypt = gmcp.Char.Chat.commEncrypt
+    if not commChannel then
+      commnetInfo:echo("&lt;b&gt;Comm:&lt;/b&gt; None", nil, "l"..getFontSize())
+    elseif commEncrypt then
+      commnetInfo:echo("&lt;b&gt;Comm:&lt;/b&gt; "..commChannel.." (E "..commEncrypt..")", nil, "l"..getFontSize())
+    else
+      commnetInfo:echo("&lt;b&gt;Comm:&lt;/b&gt; "..commChannel, nil, "l"..getFontSize())
+    end
+  end
+  lotj.setup.registerEventHandler("gmcp.Char.Chat", updateCommnet)
+
+  -- OOC meter
+  local oocLabel = Geyser.Label:new({
+    x="3%", y="53%",
+    width="27%", height="40%",
+  }, container)
+  oocLabel:echo("OOC:", nil, "rb"..getFontSize())
+  local oocGauge = Geyser.Gauge:new({
+    x="33%", y="53%",
+    width="40%", height="33%",
+  }, container)
+  oocGauge.front:setStyleSheet(gaugeFrontStyle("#31d0d0", "#22cfcf", "#00b2b2", "#009494", "#00b2b2"))
+  oocGauge.back:setStyleSheet(gaugeBackStyle("#113f3f", "#073f3f", "#003333", "#002222", "#001111"))
+
+  lotj.setup.registerEventHandler("gmcp.Char.Chat", function()
+    local oocLeft = gmcp.Char.Chat.oocLimit or 0
+    local oocMax = 6
+    oocGauge:setValue(oocLeft, oocMax)
+  end)
+end
+
+
+function lotj.infoPanel.createSpaceStats(container)
+  local totalSpace = lotj.layout.lowerInfoPanelHeight
+  local gaugeSpacing = math.floor(totalSpace/15)
+  local gaugeHeight = math.ceil(lotj.layout.lowerInfoPanelHeight/5 * 1.33)
+  local allGaugesHeight = gaugeHeight*3+gaugeSpacing
+  local gaugesStart = math.floor((totalSpace - allGaugesHeight)/2)
+  local spaceStatFontSize = getFontSize()-1
+
+  local energyGauge = Geyser.Gauge:new({
+    x="3%", y=gaugesStart,
+    width="30%", height=gaugeHeight,
+  }, container)
+  energyGauge.front:setStyleSheet(gaugeFrontStyle("#7a7a7a", "#777777", "#656565", "#505050", "#656565"))
+  energyGauge.back:setStyleSheet(gaugeBackStyle("#383838", "#303030", "#222222", "#151515", "#222222"))
+  styleGaugeText(energyGauge, spaceStatFontSize)
+  wireGaugeUpdate(energyGauge, "Ship.Info.energy", "Ship.Info.maxEnergy", "en", "gmcp.Ship.Info")
+
+  local hullGauge = Geyser.Gauge:new({
+    x="3%", y=gaugesStart+gaugeHeight+gaugeSpacing,
+    width="30%", height=gaugeHeight,
+  }, container)
+  hullGauge.front:setStyleSheet(gaugeFrontStyle("#bd7833", "#bd6e20", "#994c00", "#703800", "#994c00"))
+  hullGauge.back:setStyleSheet(gaugeBackStyle("#442511", "#441d08", "#331100", "#200900", "#331100"))
+  styleGaugeText(hullGauge, spaceStatFontSize)
+  wireGaugeUpdate(hullGauge, "Ship.Info.hull", "Ship.Info.maxHull", "hl", "gmcp.Ship.Info")
+
+  local shieldGauge = Geyser.Gauge:new({
+    x="3%", y=gaugesStart+gaugeHeight*2+gaugeSpacing*2,
+    width="30%", height=gaugeHeight,
+  }, container)
+  shieldGauge.front:setStyleSheet(gaugeFrontStyle("#31d0d0", "#22cfcf", "#00b2b2", "#009494", "#00b2b2"))
+  shieldGauge.back:setStyleSheet(gaugeBackStyle("#113f3f", "#073f3f", "#003333", "#002222", "#001111"))
+  styleGaugeText(shieldGauge, spaceStatFontSize)
+  wireGaugeUpdate(shieldGauge, "Ship.Info.shield", "Ship.Info.maxShield", "sh", "gmcp.Ship.Info")
+
+  
+  -- Piloting indicator
+  local pilotLabel = Geyser.Label:new({
+    x="35%", y="10%",
+    width="13%", height="40%"
+  }, container)
+  pilotLabel:echo("Pilot:  ", nil, "rb"..spaceStatFontSize)
+
+  local pilotBoxCont = Geyser.Label:new({
+    x="48%", y="16%",
+    width="8%", height=gaugeHeight
+  }, container)
+  local pilotBox = Geyser.Label:new({
+    x=2, y=0,
+    width=gaugeHeight, height=gaugeHeight
+  }, pilotBoxCont)
+
+  lotj.setup.registerEventHandler("gmcp.Ship.Info", function()
+    if gmcp.Ship and gmcp.Ship.Info.piloting then
+      pilotBox:setStyleSheet("background-color: #29efef; border: 2px solid #eeeeee;")
+    else
+      pilotBox:setStyleSheet("background-color: #073f3f; border: 2px solid #eeeeee;")
+    end
+  end)
+
+
+  local speedGauge = Geyser.Label:new({
+    x="56%", y="10%",
+    width="19%", height="40%",
+  }, container)
+  
+  local function updateSpeed()
+    if not gmcp.Ship or not gmcp.Ship.Info or not gmcp.Ship.Info.maxSpeed then
+      speedGauge:echo("&lt;b&gt;Sp:&lt;/b&gt; N/A", nil, "l"..spaceStatFontSize)
+    else
+      local speed = gmcp.Ship.Info.speed or 0
+      local maxSpeed = gmcp.Ship.Info.maxSpeed or 0
+      speedGauge:echo("&lt;b&gt;Sp:&lt;/b&gt; "..speed.."&lt;b&gt;/&lt;/b&gt;"..maxSpeed, nil, "l"..spaceStatFontSize)
+    end
+  end
+  lotj.setup.registerEventHandler("gmcp.Ship.Info", updateSpeed)
+
+
+  local coordsInfo = Geyser.Label:new({
+    x="35%", y="53%",
+    width="60%", height="40%",
+  }, container)
+
+  local function updateCoords()
+    if not gmcp.Ship or not gmcp.Ship.Info or not gmcp.Ship.Info.posX then
+      coordsInfo:echo("&lt;b&gt;Coords:&lt;/b&gt; N/A", nil, "l"..spaceStatFontSize)
+    else
+      local shipX = gmcp.Ship.Info.posX or 0
+      local shipY = gmcp.Ship.Info.posY or 0
+      local shipZ = gmcp.Ship.Info.posZ or 0
+      coordsInfo:echo("&lt;b&gt;Coords:&lt;/b&gt; "..shipX.." "..shipY.." "..shipZ, nil, "l"..spaceStatFontSize)
+    end
+  end
+  lotj.setup.registerEventHandler("gmcp.Ship.Info", updateCoords)
+
+  lotj.infoPanel.spaceTickCounter = Geyser.Label:new({
+    x="77%", y="10%",
+    width="15%", height="40%",
+  }, container)
+
+  lotj.infoPanel.chaffIndicator = Geyser.Label:new({
+    x="77%", y="53%",
+    width="15%", height="40%",
+  }, container)
+  lotj.infoPanel.chaffIndicator:echo("[Chaff]", "yellow", "c"..spaceStatFontSize.."b")
+  lotj.infoPanel.chaffIndicator:hide()
+end
+
+-- Sets up timers to refresh the space tick counter
+function lotj.infoPanel.markSpaceTick()
+  local spaceStatFontSize = getFontSize()-1
+  for _, timerId in ipairs(lotj.infoPanel.spaceTickTimers or {}) do
+    killTimer(timerId)
+  end
+
+  lotj.infoPanel.spaceTickCounter:show()
+  lotj.infoPanel.spaceTickTimers = {}
+  for i = 0,20,1 do
+    local timerId = tempTimer(i, function()
+      lotj.infoPanel.spaceTickCounter:echo("&lt;b&gt;Tick:&lt;/b&gt; "..20-i, nil, "c"..spaceStatFontSize)
+    end)
+    table.insert(lotj.infoPanel.spaceTickTimers, timerId)
+  end
+
+  -- A few seconds after the next tick should happen, hide the counter.
+  -- This will be canceled if we see another tick before then.
+  local timerId = tempTimer(23, function()
+    lotj.infoPanel.spaceTickCounter:hide()
+  end)
+  table.insert(lotj.infoPanel.spaceTickTimers, timerId)
+end
+
+function lotj.infoPanel.markChaff()
+  lotj.infoPanel.clearChaff()
+  lotj.infoPanel.chaffIndicator:show()
+
+  -- In case we miss the "chaff cleared" message somehow, set a 20 second timer to get rid of this
+  lotj.infoPanel.chaffTimer = tempTimer(20, function()
+    lotj.infoPanel.clearChaff()
+  end)
+end
+
+function lotj.infoPanel.clearChaff()
+  if lotj.infoPanel.chaffTimer ~= nil then
+    killTimer(lotj.infoPanel.chaffTimer)
+    lotj.infoPanel.chaffTimer = nil
+  end
+
+  lotj.infoPanel.chaffIndicator:hide()
+end
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>chat</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>chat</name>
+        <script>lotj = lotj or {}
+lotj.chat = lotj.chat or {}
+
+function lotj.chat.setup()
+  for keyword, contentsContainer in pairs(lotj.layout.lowerRightTabData.contents) do
+    lotj.chat[keyword] = Geyser.MiniConsole:new({
+      x = "1%", y = "1%",
+      width = "98%",
+      height = "98%",
+      autoWrap = false,
+      color = "black",
+      scrollBar = true,
+      font = getFont(),
+      fontSize = getFontSize(),
+    }, contentsContainer)
+
+  -- Set the wrap at a few characters short of the full width to avoid the scroll bar showing over text
+  local charsPerLine = lotj.chat[keyword]:getColumnCount()-3
+  lotj.chat[keyword]:setWrap(charsPerLine)
+    lotj.setup.registerEventHandler("sysWindowResizeEvent", function()
+      local charsPerLine = lotj.chat[keyword]:getColumnCount()-3
+      lotj.chat[keyword]:setWrap(charsPerLine)
+    end)
+  end
+end
+
+function lotj.chat.routeMessage(type, skipAllTab)
+  selectCurrentLine()
+  copy()
+  lotj.chat[type]:cecho("&lt;reset&gt;"..getTime(true, "hh:mm:ss").." ")
+  lotj.chat[type]:appendBuffer()
+
+  if not skipAllTab then
+    lotj.chat.all:cecho("&lt;reset&gt;"..getTime(true, "hh:mm:ss").." ")
+    lotj.chat.all:appendBuffer()
+  end
+end
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>galaxy-map</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>galaxy-map</name>
+        <script>lotj = lotj or {}
+lotj.galaxyMap = lotj.galaxyMap or {
+  data = {
+    labelAsPlanets = true,
+    systems = {},
+    planets = {},
+    govToColor = {
+      ["Neutral Government"] = "#AAAAAA",
+    },
+  }
+}
+
+local dataFileName = getMudletHomeDir().."/galaxyMap"
+function lotj.galaxyMap.setup()
+  lotj.galaxyMap.container = Geyser.Label:new({
+    name = "galaxy",
+    x = 0, y = 0,
+    width = "100%",
+    height = "100%",
+  }, lotj.layout.upperRightTabData.contents["galaxy"])
+  lotj.galaxyMap.container:setBackgroundImage(getMudletHomeDir().."/lotj-ui/space.jpg")
+  -- This seems necessary when recreating the UI after upgrading the package.
+  lotj.galaxyMap.container:raiseAll()
+  
+  lotj.galaxyMap.refreshButton = Geyser.Label:new({
+    name = "galaxyMapRefresh",
+    x = "20%", y = "35%",
+    width = "60%", height = 40,
+  }, lotj.galaxyMap.container)
+  lotj.galaxyMap.refreshButton:setStyleSheet([[
+    background-color: grey;
+    border: 1px solid white;
+  ]])
+  lotj.galaxyMap.refreshButton:echo("Click here to populate this map.", "white", "c14")
+  lotj.galaxyMap.refreshButton:setClickCallback(function()
+    expandAlias("gmap refresh", false)
+  end)
+  
+  disableTrigger("galaxy-map-refresh")
+  if io.exists(dataFileName) then
+    table.load(dataFileName, lotj.galaxyMap.data)
+    lotj.galaxyMap.log("Loaded map data.")
+    lotj.galaxyMap.drawSystems()
+  end
+
+  lotj.setup.registerEventHandler("gmcp.Ship.System", lotj.galaxyMap.setShipGalCoords)
+end
+
+
+function lotj.galaxyMap.log(text)
+  cecho("[&lt;cyan&gt;LOTJ Galaxy Map&lt;reset&gt;] "..text.."\n")
+end
+
+function lotj.galaxyMap.setShipGalCoords()
+  if not gmcp.Ship then return end
+  if gmcp.Ship.System.x ~= nil and gmcp.Ship.System.y ~= nil then
+    lotj.galaxyMap.currentX = gmcp.Ship.System.x
+    lotj.galaxyMap.currentY = gmcp.Ship.System.y
+    lotj.galaxyMap.drawSystems()
+  end
+end
+
+local function container()
+  return lotj.galaxyMap.container
+end
+
+-- Fire off any showplanet commands we still need to run to load data for all known planets
+function lotj.galaxyMap.enqueuePendingRefreshCommands()
+  for planet in pairs(gatherPlanetsState.pendingBasic) do
+    send("showplanet \""..planet.."\"", false)
+    gatherPlanetsState.pendingCommands = gatherPlanetsState.pendingCommands + 1
+  end
+  for planet in pairs(gatherPlanetsState.pendingResources) do
+    send("showplanet \""..planet.."\" resources", false)
+    gatherPlanetsState.pendingCommands = gatherPlanetsState.pendingCommands + 1
+  end
+
+  -- We didn't have to retry any, so we're done getting info.
+  if gatherPlanetsState.pendingCommands == 0 then
+    disableTrigger("galaxy-map-refresh")
+    return
+  end
+
+  echo("\n")
+  lotj.galaxyMap.log("Enqueueing "..gatherPlanetsState.pendingCommands.." showplanet commands.")
+end
+
+function lotj.galaxyMap.resetData()
+  lotj.galaxyMap.data.planets = {}
+  lotj.galaxyMap.data.systems = {}
+end
+
+local govColorIdx = 1
+local govColorList = {}
+table.insert(govColorList, "#E69F00")
+table.insert(govColorList, "#56B4E9")
+table.insert(govColorList, "#009E73")
+table.insert(govColorList, "#F0E442")
+table.insert(govColorList, "#D55E00")
+table.insert(govColorList, "#CC79A7")
+
+function lotj.galaxyMap.recordSystem(name, x, y)
+  lotj.galaxyMap.data.systems = lotj.galaxyMap.data.systems or {}
+  lotj.galaxyMap.data.systems[name] = {
+    name = name,
+    planets = {},
+    gov = "Neutral Government",
+    x = x,
+    y = y,
+  }
+  table.save(dataFileName, lotj.galaxyMap.data)
+  
+  lotj.galaxyMap.drawSystems()
+end
+
+function lotj.galaxyMap.recordPlanet(planetData)
+  if not lotj.galaxyMap.data.planets[planetData.name] then
+    lotj.galaxyMap.data.planets[planetData.name] = {
+      name = planetData.name,
+      gov = planetData.gov,
+      system = planetData.system,
+    }
+
+    local system = lotj.galaxyMap.data.systems[planetData.system]
+    if system ~= nil then
+      system.gov = planetData.gov
+      table.insert(system.planets, planetData.name)
+    else
+      lotj.galaxyMap.log("Unable to find system "..planetData.system.." for planet "..planetData.name)
+    end
+
+    if lotj.galaxyMap.data.govToColor[planetData.gov] == nil then
+      govColorIdx = govColorIdx+1
+      lotj.galaxyMap.data.govToColor[planetData.gov] = govColorList[govColorIdx]
+    end
+  end
+
+  if planetData.coords ~= nil then
+    lotj.galaxyMap.data.planets[planetData.name].coords = planetData.coords
+  end
+  if planetData.freeport ~= nil then
+    lotj.galaxyMap.data.planets[planetData.name].freeport = planetData.freeport
+  end
+  if planetData.taxRate ~= nil then
+    lotj.galaxyMap.data.planets[planetData.name].taxRate = planetData.taxRate
+  end
+  if planetData.resources ~= nil then
+    lotj.galaxyMap.data.planets[planetData.name].resources = planetData.resources
+  end
+
+  table.save(dataFileName, lotj.galaxyMap.data)
+
+  lotj.galaxyMap.drawSystems()
+end
+
+local systemPointSize = math.ceil(getFontSize()*1.1)
+local function stylePoint(point, gov, currentSystem)
+  local backgroundColor = lotj.galaxyMap.data.govToColor[gov] or "#AAAAAA"
+  local borderStyle = ""
+  if currentSystem then
+    borderStyle = "border: 2px solid red;"
+  end
+  point:setStyleSheet([[
+    border-radius: ]]..math.floor(systemPointSize/2)..[[px;
+    background-color: ]]..backgroundColor..[[;
+    ]]..borderStyle..[[
+  ]])
+end
+
+local function systemDisplayName(system)
+  if lotj.galaxyMap.data.labelAsPlanets and #(system.planets or {}) &gt; 0 then
+    local labelString = ""
+    for _, planet in ipairs(system.planets) do
+      if #labelString &gt; 0 then
+        labelString = labelString..", "
+      end
+      labelString = labelString..planet
+    end
+    return labelString
+  else
+    -- Cut off common extra words from the system name to keep labels short
+    local labelString = system.name
+    labelString = string.gsub(labelString, " System$", "")
+    labelString = string.gsub(labelString, " Sector$", "")
+    return labelString
+  end
+end
+
+function lotj.galaxyMap.drawSystems()
+  local minX, _, _, maxY = lotj.galaxyMap.coordRange()
+  local xOffset, yOffset, pxPerCoord = lotj.galaxyMap.calculateSizing()
+  
+  lotj.galaxyMap.systemPoints = lotj.galaxyMap.systemPoints or {}
+  for _, point in pairs(lotj.galaxyMap.systemPoints) do
+    point:hide()
+  end
+
+  lotj.galaxyMap.systemLabels = lotj.galaxyMap.systemLabels or {}
+  for _, label in pairs(lotj.galaxyMap.systemLabels) do
+    label:hide()
+  end
+
+  
+  local foundCurrentLocation = false
+  local systemsToDraw = {}
+  for _, system in pairs(lotj.galaxyMap.data.systems) do
+    table.insert(systemsToDraw, system)
+    if system.x == lotj.galaxyMap.currentX and system.y == lotj.galaxyMap.currentY then
+      foundCurrentLocation = true
+    end
+  end
+  if not foundCurrentLocation and lotj.galaxyMap.currentX and lotj.galaxyMap.currentY then
+    table.insert(systemsToDraw, {
+      name = "Current",
+      x = lotj.galaxyMap.currentX,
+      y = lotj.galaxyMap.currentY
+    })
+  end
+
+  -- Hide or show the refresh button accordingly, based on whether we have any data.
+  if #systemsToDraw &gt; 0 then
+    lotj.galaxyMap.refreshButton:hide()
+  else
+    lotj.galaxyMap.refreshButton:show()
+  end
+  
+  for _, system in ipairs(systemsToDraw) do
+    local point = lotj.galaxyMap.systemPoints[system.name]
+    if point == nil then
+      point = Geyser.Label:new({width=systemPointSize, height=systemPointSize}, container())
+      stylePoint(point, system.gov, false)
+      lotj.galaxyMap.systemPoints[system.name] = point
+    else
+      point:show()
+    end
+
+    local label = lotj.galaxyMap.systemLabels[system.name]
+    if label == nil then
+      label = Geyser.Label:new({
+        height = math.ceil(getFontSize()*1.33), width = 100,
+        fillBg = 0,
+      }, container())
+      
+      lotj.galaxyMap.systemLabels[system.name] = label
+    else
+      label:show()
+    end
+    label:echo(systemDisplayName(system), "white", (getFontSize()-1).."c")
+    
+    local sysX = math.floor(xOffset + (system.x-minX)*pxPerCoord - systemPointSize/2 + 0.5)
+    local sysY = math.floor(yOffset + (maxY-system.y)*pxPerCoord - systemPointSize/2 + 0.5)
+    point:move(sysX, sysY)
+    if system.x == lotj.galaxyMap.currentX and system.y == lotj.galaxyMap.currentY then
+      stylePoint(point, system.gov, true)
+    else
+      stylePoint(point, system.gov, false)
+    end
+    
+    label:move(math.max(sysX-45, 0), sysY+systemPointSize)
+  end
+end
+
+-- Returns X starting point, Y starting point, and pixels per coordinate
+function lotj.galaxyMap.calculateSizing()
+  local minX, maxX, minY, maxY = lotj.galaxyMap.coordRange()
+  local xRange = maxX-minX
+  local yRange = maxY-minY
+  local contWidth = container():get_width()
+  local contHeight = container():get_height()
+  
+  -- Determine whether the map would be limited by height or width first.
+  local mapWidth = nil
+  local mapHeight = nil
+  local pxPerCoord = nil
+  local pxHeightIfLimitedByWidth = (contWidth/xRange)*yRange
+  local pxWidthIfLimitedByHeight = (contHeight/yRange)*xRange
+  if pxHeightIfLimitedByWidth &lt;= contHeight then
+    -- Width was the limiting factor, so use it to determine sizing
+    mapWidth = contWidth
+    mapHeight = pxHeightIfLimitedByWidth
+    pxPerCoord = contWidth/xRange
+  elseif pxWidthIfLimitedByHeight &lt;= contWidth then
+    -- Width was the limiting factor, so use it to determine sizing
+    mapWidth = pxWidthIfLimitedByHeight
+    mapHeight = contHeight
+    pxPerCoord = contHeight/yRange
+  else
+    echo("Unable to determine appropriate galaxy map dimensions. This is a script bug.\n")
+  end
+  
+  local mapAnchorX = (contWidth-mapWidth)/2
+  local mapAnchorY = (contHeight-mapHeight)/2
+  
+  return mapAnchorX, mapAnchorY, pxPerCoord
+end
+
+function lotj.galaxyMap.coordRange()
+  local minX = 0
+  local maxX = 0
+  local minY = 0
+  local maxY = 0
+  
+  for _, system in pairs(lotj.galaxyMap.data.systems) do
+    if minX &gt; system.x then
+      minX = system.x
+    end
+    if maxX &lt; system.x then
+      maxX = system.x
+    end
+    if minY &gt; system.y then
+      minY = system.y
+    end
+    if maxY &lt; system.y then
+      maxY = system.y
+    end
+  end
+  
+  -- Pad all values by 10 to ensure points are displayed reasonably.
+  return minX-10, maxX+10, minY-10, maxY+10
+end
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>layout</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>layout</name>
+        <script>lotj = lotj or {}
+lotj.layout = lotj.layout or {}
+
+local rightPanelWidthPct = 40
+local upperRightHeightPct = 50
+
+local inactiveTabStyle = [[
+  background-color: #333333;
+  border: 1px solid #00aaaa;
+  margin: 3px 3px 0px 3px;
+  font-family: "Bitstream Vera Sans Mono";
+]]
+
+local activeTabStyle = [[
+  background-color: #336666;
+  border: 1px solid #00aaaa;
+  border-bottom: none;
+  margin: 3px 3px 0px 3px;
+  font-family: "Bitstream Vera Sans Mono";
+]]
+
+
+local function createTabbedPanel(tabData, container, tabList)
+  tabData.tabs = {}
+  tabData.contents = {}
+
+  local tabContainerHeight = getFontSize()*2+4
+  local tabContainer = Geyser.HBox:new({
+    x = "2%", y = 0,
+    width = "96%", height = tabContainerHeight,
+  }, container)
+
+  local contentsContainer = Geyser.Label:new({
+    x = 0, y = tabContainerHeight,
+    width = "100%",
+  }, container)
+
+  lotj.layout.resizeTabContents(container, tabContainer, contentsContainer)
+  lotj.setup.registerEventHandler("sysWindowResizeEvent", function()
+    lotj.layout.resizeTabContents(container, tabContainer, contentsContainer)
+  end)
+
+  local totalSpace = 0
+  for _, tabInfo in ipairs(tabList) do
+    totalSpace = totalSpace + #tabInfo.label + 4 -- Account for 2 characters on either side as padding
+  end
+
+  for _, tabInfo in ipairs(tabList) do
+    local keyword = tabInfo.keyword
+    local label = tabInfo.label
+    
+    tabData.tabs[keyword] = Geyser.Label:new({
+      h_stretch_factor = (#tabInfo.label + 4) / totalSpace,
+    }, tabContainer)
+    tabData.tabs[keyword]:setClickCallback("lotj.layout.selectTab", tabData, keyword)
+    tabData.tabs[keyword]:setFontSize(getFontSize())
+    tabData.tabs[keyword]:echo("&lt;center&gt;"..label)
+    
+    tabData.contents[keyword] = Geyser.Label:new({
+      x = 0, y = 0,
+      width = "100%",
+      height = "100%",
+    }, contentsContainer)
+  end
+end
+
+function lotj.layout.selectTab(tabData, tabName)
+  for _, tab in pairs(tabData.tabs) do
+    tab:setStyleSheet(inactiveTabStyle)
+    tab:setBold(false)
+  end
+  for _, contents in pairs(tabData.contents) do
+    contents:hide()
+  end
+
+  tabData.tabs[tabName]:setStyleSheet(activeTabStyle)
+  tabData.tabs[tabName]:setBold(true)
+  tabData.contents[tabName]:show()
+end
+
+function lotj.layout.resizeTabContents(parentContainer, tabContainer, contentsContainer)
+  local newHeight = parentContainer:get_height()-tabContainer:get_height()
+  contentsContainer:resize(nil, newHeight)
+end
+
+function setSizeOnResize()
+  local newBorder = math.floor(lotj.layout.rightPanel:get_width())
+  if getBorderRight() ~= newBorder then
+    setBorderRight(newBorder)
+    -- We could do this following line if we want the main window to set its text wrapping automatically.
+    -- As-is, players will need to edit their mudlet settings to control this.
+    -- setWindowWrap("main", getColumnCount("main")-3)
+  end
+end
+
+function lotj.layout.setup()
+  if lotj.layout.drawn then return end
+
+  lotj.layout.rightPanel = Geyser.Container:new({
+    width = rightPanelWidthPct.."%",
+    x = (100-rightPanelWidthPct).."%",
+    y = 0, height = "100%",
+  })
+  lotj.setup.registerEventHandler("sysWindowResizeEvent", function()
+    setSizeOnResize()
+  end)
+  setSizeOnResize()
+
+
+  -- Upper-right pane, for maps
+  lotj.layout.upperContainer = Geyser.Container:new({
+    x = 0, y = 0,
+    width = "100%",
+    height = upperRightHeightPct.."%",
+  }, lotj.layout.rightPanel)
+  
+  local upperTabList = {}
+  table.insert(upperTabList, {keyword = "map", label = "Map"})
+  table.insert(upperTabList, {keyword = "system", label = "System"})
+  table.insert(upperTabList, {keyword = "galaxy", label = "Galaxy"})
+  
+  lotj.layout.upperRightTabData = {}
+  createTabbedPanel(lotj.layout.upperRightTabData, lotj.layout.upperContainer, upperTabList)
+
+
+  -- Lower-right panel, for chat history
+  lotj.layout.lowerContainer = Geyser.Container:new({
+    x = 0, y = upperRightHeightPct.."%",
+    width = "100%",
+    height = (100-upperRightHeightPct).."%",
+  }, lotj.layout.rightPanel)
+
+  local lowerTabList = {}
+  table.insert(lowerTabList, {keyword = "all", label = "All"})
+  table.insert(lowerTabList, {keyword = "local", label = "Local"})
+  table.insert(lowerTabList, {keyword = "commnet", label = "CommNet"})
+  table.insert(lowerTabList, {keyword = "clan", label = "Clan"})
+  table.insert(lowerTabList, {keyword = "ooc", label = "OOC"})
+  table.insert(lowerTabList, {keyword = "tell", label = "Tell"})
+  table.insert(lowerTabList, {keyword = "imm", label = "Imm"})
+
+  lotj.layout.lowerRightTabData = {}
+  createTabbedPanel(lotj.layout.lowerRightTabData, lotj.layout.lowerContainer, lowerTabList)
+
+
+  -- Lower info panel, for prompt hp/move gauges and other basic status
+  lotj.layout.lowerInfoPanelHeight = getFontSize()*5
+  lotj.layout.lowerInfoPanel = Geyser.HBox:new({
+    x = 0, y = -lotj.layout.lowerInfoPanelHeight,
+    width = (100-rightPanelWidthPct).."%",
+    height = lotj.layout.lowerInfoPanelHeight,
+  })
+  setBorderBottom(lotj.layout.lowerInfoPanelHeight)
+end
+
+function lotj.layout.teardown()
+  lotj.layout.rightPanel:hide()
+  lotj.layout.upperContainer:hide()
+  lotj.layout.lowerContainer:hide()
+  lotj.layout.lowerInfoPanel:hide()
+  setBorderRight(0)
+  setBorderBottom(0)
+end</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>color-copy</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>color-copy</name>
+        <script>-- Abort if the API isn't available. Mouse events become available on Mudlet version 4.13.
+if addMouseEvent == nil then return end
+
+function rgbToHex(r,g,b)
+    local rgb = (r * 0x10000) + (g * 0x100) + b
+    return string.format("%x", rgb)
+end
+
+local baseAnsiMap = {"&amp;x","&amp;r","&amp;g","&amp;O","&amp;b","&amp;p","&amp;c","&amp;w","&amp;z","&amp;R","&amp;G","&amp;Y","&amp;B","&amp;P","&amp;C","&amp;W"}
+local colorCodes = {}
+
+-- Map basic ANSI set
+for i=0,15 do
+  local hex = rgbToHex(unpack(color_table["ansi_" .. string.format("%03d", i)]))
+  colorCodes[hex] = baseAnsiMap[i + 1]
+end
+
+-- Map the rest of 256 colors
+for i=16,255 do
+  local numStr = string.format("%03d", i)
+  local hex = rgbToHex(unpack(color_table["ansi_" .. numStr]))
+  colorCodes[hex] = "&amp;" .. numStr
+end
+
+addMouseEvent("Copy with colors", "onCopyWithColors")
+
+function onCopyWithColors(event, menu, window, startCol, startRow, endCol, endRow)
+  if startCol == endCol and startRow == endRow then return end
+  local parsed = ""
+  local lastColor = nil
+  for l = startRow, endRow do
+    local cStart = l == startRow and startCol or 0
+    moveCursor(window, cStart, l)
+    local cEnd = l == endRow and endCol or #getCurrentLine() - 1
+    for c = cStart, cEnd do
+      selectSection(window, c, 1)
+      local symbol = getSelection(window) or ""
+      -- escape the tag symbol
+      if symbol == "&amp;" then symbol = "&amp;&amp;" end
+      local color = rgbToHex(getFgColor(window))
+      if color == lastColor then
+        parsed = parsed .. symbol
+      else
+        lastColor = color
+        -- Check whether the color is in the 256 set. Use gray (&amp;w) for undefined colors.
+        local cc = colorCodes[color] or "&amp;w"
+        parsed = parsed .. cc .. symbol
+      end
+    end
+    if l ~= endRow then parsed = parsed .. "\n" end
+  end
+  setClipboardText(parsed)
+end
+
+registerAnonymousEventHandler("onCopyWithColors", "onCopyWithColors")</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>setup</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>setup</name>
+        <script>lotj = lotj or {}
+lotj.setup = lotj.setup or {}
+lotj.setup.eventHandlerKillIds = lotj.setup.eventHandlerKillIds or {}
+lotj.setup.gmcpEventHandlerFuncs = lotj.setup.gmcpEventHandlerFuncs or {}
+
+function lotj.setup.registerEventHandler(eventName, func)
+  local killId = registerAnonymousEventHandler(eventName, func)
+  table.insert(lotj.setup.eventHandlerKillIds, killId)
+
+  -- A little bit hacky, but we want to run all GMCP event handlers when we finish
+  -- doing initial setup to populate the UI.
+  if eventName:find("gmcp\.") then
+    table.insert(lotj.setup.gmcpEventHandlerFuncs, func)
+  end
+end
+
+local function setup()
+  -- Layout has to be created first
+  lotj.layout.setup()
+
+  -- Then everything else in no particular order
+  lotj.chat.setup()
+  lotj.galaxyMap.setup()
+  lotj.infoPanel.setup()
+  lotj.mapper.setup()
+  lotj.systemMap.setup()
+  lotj.comlinkInfo.setup()
+
+  -- Then set our UI default view
+  lotj.layout.selectTab(lotj.layout.upperRightTabData, "map")
+  lotj.layout.selectTab(lotj.layout.lowerRightTabData, "all")
+
+  -- Manually kick off all GMCP event handlers, since GMCP data would not have changed
+  -- since loading the UI.
+  for _, func in ipairs(lotj.setup.gmcpEventHandlerFuncs) do
+    func()
+  end
+
+  raiseEvent("lotjUiLoaded")
+end
+
+local function teardown()
+  for _, killId in ipairs(lotj.setup.eventHandlerKillIds) do
+    killAnonymousEventHandler(killId)
+  end
+
+  lotj.mapper.teardown()
+  lotj.layout.teardown()
+  lotj = nil
+end
+
+lotj.setup.registerEventHandler("sysLoadEvent", function()
+  setup()
+end)
+
+lotj.setup.registerEventHandler("sysInstallPackage", function(_, pkgName)
+  --Check if the generic_mapper package is installed and if so uninstall it
+  if table.contains(getPackages(),"generic_mapper") then
+    uninstallPackage("generic_mapper")
+  end
+  
+  if pkgName ~= "lotj-ui" then return end
+  sendGMCP("Core.Supports.Set", "[\"Ship 1\"]")
+  setup()
+end)
+
+lotj.setup.registerEventHandler("sysUninstallPackage", function(_, pkgName)
+  if pkgName ~= "lotj-ui" then return end
+  teardown()
+end)
+
+lotj.setup.registerEventHandler("sysProtocolEnabled", function(_, protocol)
+  if protocol == "GMCP" then
+    sendGMCP("Core.Supports.Set", "[\"Ship 1\"]")
+  end
+end)
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+      <Script isActive="yes" isFolder="no">
+  <name>util</name>
+        <script>function splitargs(args)
+  local retval = {}
+  local spat, epat, buf, quoted = [=[^(['"])]=], [=[(['"])$]=]
+  for str in args:gmatch("%S+") do
+    local squoted = str:match(spat)
+    local equoted = str:match(epat)
+    local escaped = str:match([=[(\*)['"]$]=])
+    if squoted and not quoted and not equoted then
+      buf, quoted = str, squoted
+    elseif buf and equoted == quoted and #escaped % 2 == 0 then
+      str, buf, quoted = buf .. ' ' .. str, nil, nil
+    elseif buf then
+      buf = buf .. ' ' .. str
+    end
+    if not buf then table.insert(retval, (str:gsub(spat,""):gsub(epat,""))) end
+  end
+  if buf then error("Missing matching quote for "..buf) end
+  return retval
+end
+
+function gmcpVarByPath(varPath)
+  local temp = gmcp
+  for varStep in varPath:gmatch("([^\\.]+)") do
+    if temp and temp[varStep] then
+      temp = temp[varStep]
+    else
+      return nil
+    end
+  end
+  return temp
+end
+
+-- Handles matching argument text to a list of subcommands.
+-- Each subcommand should be an object with the following properties:
+-- args: List of elements to match input against, each matching:
+--   a string to match exactly for the argument in this position
+--   a token indicating a type of variable argument in this position, one of:
+--     argName:string - any string
+--     argName:string? - any string, optional
+--     argName:number - any number
+--     argName:number? - any number, optional
+--   all optional arguments must appear after all non-optional arguments.
+-- action: A function, taking each variable argument as an argument.
+-- helpText: Description of what this subcommand does.
+--
+-- If 
+-- For example:
+-- local subcommands = {{
+--   "args": {"list"},
+--   "action": function() ...do stuff... end,
+--   "helpText": "List the things."
+-- },{
+--   "args": {"show", "&lt;thingName:string&gt;"},
+--   "action": function(thingName) ...do stuff... end,
+--   "helpText": "Find a given thing by name and show it"
+-- }}
+-- 
+-- This would match against the second subcommand, effectively calling your function
+-- with "testName" as the argument.
+-- processCommand("shopkeeper", subcommands, "show testName")
+--
+-- Calling this with "help" or any nonmatching argument will print out the list of
+-- subcommands and descriptions, using the commandName argument as the overall command
+-- name for documentation.
+function processCommand(commandName, subcommands, input)
+  inputArgs = splitargs(input)
+
+  for _, subcommand in pairs(subcommands) do
+    local match = true
+    local matchArgs = {}
+    local foundOptArg = false
+
+    -- Go through each subcommand arg to look for non-matches. Innocent until proven guilty.
+    for i, arg in ipairs(subcommand.args) do
+      local startIdx, _, argName, varType, argOpt = arg:find("([^:]+):?([^?]*)([?]?)")
+      if not startIdx then
+        error("Invalid subcommand argument specifier: "..arg)
+      elseif foundOptArg and argOpt ~= "?" then
+        error("Found non-optional argument ("..arg..") after optional argument.")
+      end
+
+      if varType == "" then
+        -- Exact match for subcommand name
+        if inputArgs[i] ~= argName then
+          match = false
+        end
+      else
+        -- Variable. Check type and optional state
+        local rawValue = inputArgs[i]
+
+        if varType == "number" then
+          rawValue = tonumber(rawValue)
+          if not rawValue then
+            match = false
+          end
+        end
+
+        -- Check that optional arguments are given values, or no match
+        if argOpt == "?" then
+          foundOptArg = true
+        elseif not rawValue or rawValue == "" then
+          match = false
+        end
+
+        table.insert(matchArgs, rawValue)
+      end
+    end
+
+    -- Got too many arguments, fail
+    if #inputArgs &gt; #subcommand.args then
+      match = false
+    end
+
+    if match then
+      subcommand.action(unpack(matchArgs))
+      return
+    end
+  end
+
+  if not (#inputArgs == 1 and inputArgs[1] == "help") then
+    cecho("&lt;red&gt;Invalid syntax.&lt;reset&gt;\n\n")
+  end
+  cecho("&lt;white&gt;Available options for "..commandName.." command:&lt;reset&gt;")
+  for _, subcommand in pairs(subcommands) do
+    cecho("\n\n&lt;yellow&gt;"..commandName)
+    for _, arg in ipairs(subcommand.args) do
+      local _, _, argName, varType, argOpt = arg:find("([^:]+):?([^?]*)([?]?)")
+      if varType == "" then
+        cecho(" &lt;yellow&gt;"..argName)
+      elseif argOpt == "?" then
+        cecho(" &lt;yellow&gt;[&lt;ansi_light_black&gt;"..argName.."&lt;yellow&gt;]")
+      else
+        cecho(" &lt;yellow&gt;&lt;&lt;light_gray&gt;"..argName.."&lt;yellow&gt;&gt;")
+      end
+    end
+    cecho("&lt;reset&gt;\n\n"..subcommand.helpText)
+  end
+  echo("\n\n")
+end</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>mapper</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>mapper</name>
+        <script>mudlet = mudlet or {}; mudlet.mapper_script = true
+lotj = lotj or {}
+lotj.mapper = lotj.mapper or {}
+
+
+local dirs = {}
+-- The order of these is important. The indices of the directions must match
+-- https://github.com/Mudlet/Mudlet/blob/9c13f8f946f5b82c0c2e817dab5f42588cee17e0/src/TRoom.h#L38
+table.insert(dirs, {short="n",  long="north",     rev="s",  xyzDiff = { 0, 1, 0}})
+table.insert(dirs, {short="ne", long="northeast", rev="sw", xyzDiff = { 1, 1, 0}})
+table.insert(dirs, {short="nw", long="northwest", rev="se", xyzDiff = {-1, 1, 0}})
+table.insert(dirs, {short="e",  long="east",      rev="w",  xyzDiff = { 1, 0, 0}})
+table.insert(dirs, {short="w",  long="west",      rev="e",  xyzDiff = {-1, 0, 0}})
+table.insert(dirs, {short="s",  long="south",     rev="n",  xyzDiff = { 0,-1, 0}})
+table.insert(dirs, {short="se", long="southeast", rev="nw", xyzDiff = { 1,-1, 0}})
+table.insert(dirs, {short="sw", long="southwest", rev="ne", xyzDiff = {-1,-1, 0}})
+table.insert(dirs, {short="u",  long="up",        rev="d",  xyzDiff = { 0, 0, 1}})
+table.insert(dirs, {short="d",  long="down",      rev="u",  xyzDiff = { 0, 0,-1}})
+
+-- Given a direction short or long name, or a direction number, return an object representing it.
+local function dirObj(arg)
+  if dirs[arg] ~= nil then
+    return dirs[arg]
+  end
+
+  for _, dir in ipairs(dirs) do
+    if arg == dir.short or arg == dir.long then
+      return dir
+    end
+  end
+  return nil
+end
+
+-- Given a direction short or long name, or a direction number, return an object representing its opposite
+local function revDirObj(arg)
+  local dir = dirObj(arg)
+  if dir ~= nil then
+    return dirObj(dir.rev)
+  end
+  return nil
+end
+
+-- Configuration of an amenity name to the environment code to use on rooms with it
+local amenityEnvCodes = {
+  bacta = {
+    envCode = 269,
+    symbol = "B"
+  },
+  bank = {
+    envCode = 267,
+    symbol = "B"
+  },
+  broadcast = {
+    envCode = 270,
+    symbol = "B"
+  },
+  hotel = {
+    envCode = 265,
+    symbol = "H"
+  },
+  library = {
+    envCode = 261,
+    symbol = "L"
+  },
+  locker = {
+    envCode = 263,
+    symbol = "L"
+  },
+  package = {
+    envCode = 262,
+    symbol = "P"
+  },
+  workshop = {
+    envCode = 266,
+    symbol = "W"
+  },
+  ["turbolift landing"] = {
+    envCode = 259,
+    symbol = "L"
+  },
+  ["turbolift"] = {
+    envCode = 263,
+    symbol = "T"
+  },
+}
+
+local function trim(s)
+  return (s:gsub("^%s*(.-)%s*$", "%1"))
+end
+
+
+------------------------------------------------------------------------------
+-- Command Handlers
+------------------------------------------------------------------------------
+
+-- Main "map" command handler
+function lotj.mapper.mapCommand(input)
+  input = trim(input)
+  if #input == 0 then
+    lotj.mapper.printMainMenu()
+    return
+  end
+
+  _, _, cmd, args = string.find(input, "([^%s]+)%s*(.*)")
+  cmd = string.lower(cmd)
+
+  if cmd == "help" then
+    lotj.mapper.printHelp()
+  elseif cmd == "start" then
+    lotj.mapper.startMapping(args)
+  elseif cmd == "stop" then
+    lotj.mapper.stopMapping()
+  elseif cmd == "deletearea" then
+    lotj.mapper.deleteArea(args)
+  elseif cmd == "shift" then
+    lotj.mapper.shiftCurrentRoom(args)
+  elseif cmd == "save" then
+    lotj.mapper.saveMap()
+  elseif cmd == "setroomcoords" then
+    lotj.mapper.setRoomCoords(args)
+  else
+    lotj.mapper.logError("Unknown map command. Try &lt;yellow&gt;map help&lt;reset&gt;.")
+  end
+end
+
+
+function lotj.mapper.printMainMenu()
+  lotj.mapper.log("Mapper Introduction and Status")
+  cecho([[
+
+The LOTJ Mapper plugin tracks movement using GMCP variables. To begin, try &lt;yellow&gt;map start &lt;current area&gt;&lt;reset&gt;.
+Once mapping is started, move &lt;red&gt;slowly&lt;reset&gt; between rooms to map them. Moving too quickly will cause the
+mapper to skip rooms. You should wait for the map to reflect your movements before moving again
+whenever you are in mapping mode.
+
+When you are finished mapping, use &lt;yellow&gt;map stop&lt;reset&gt; to stop recording your movements, and be sure to
+&lt;yellow&gt;map save&lt;reset&gt;! Map data will not be saved automatically.
+
+Other commands are available to adjust mapping as you go. &lt;yellow&gt;map shift &lt;direction&gt;&lt;reset&gt;, for example,
+will move your current room. See &lt;yellow&gt;map help&lt;reset&gt; for a full list of available commands.
+
+The map GUI also offers editing functionality and is ideal for moving groups of rooms, deleting
+or coloring rooms, etc.
+
+]])
+
+  if lotj.mapper.mappingArea ~= nil then
+    cecho("Mapper status: &lt;green&gt;Mapping&lt;reset&gt; in area &lt;yellow&gt;"..lotj.mapper.mappingArea.."&lt;reset&gt;\n")
+  else
+    cecho("Mapper status: &lt;red&gt;Off&lt;reset&gt;\n")
+  end
+end
+
+
+function lotj.mapper.printHelp()
+  lotj.mapper.log("Mapper Command List")
+  cecho([[
+
+&lt;yellow&gt;map start [&lt;area name&gt;]&lt;reset&gt;
+
+Begin mapping. Any new rooms you enter while mapping will be added to this area name, so you
+should be sure to stop mapping before entering a ship or moving to a different planet. No area
+name argument is required if you're on a planet, as we'll default to the planet name.
+
+Some tips to remember:
+ - Use a light while mapping. Entering a dark room where you can't see will not update the map.
+ - Use &lt;yellow&gt;map shift&lt;reset&gt; to adjust room positioning, especially after going through turbolifts or
+   voice-activated doors. It's faster to click-and-drag with the GUI to move large blocks of
+   rooms, though.
+ - Rooms in ships are all unique, even if they are the same model. In practice, mapping ships
+   really isn't supported yet, although platforms or ships you use frequently may be worth it.
+
+&lt;yellow&gt;map stop&lt;reset&gt;
+
+Stop editing the map based on your movements.
+
+&lt;yellow&gt;map save&lt;reset&gt;
+
+Save the map to the map.dat file in your Mudlet profile's directory.
+
+&lt;yellow&gt;map deletearea &lt;area name&gt;&lt;reset&gt;
+
+Deletes all data for an area. There's no confirmation and no undo!
+
+&lt;yellow&gt;map shift &lt;direction&gt;&lt;reset&gt;
+
+Moves the current room in whichever direction you enter. Useful for adjusting placement of
+rooms when you need to space them out.
+]])
+
+
+  if gmcp.Char.Info.immLevel and gmcp.Char.Info.immLevel &gt;= 102 then
+    cecho([[
+
+&lt;yellow&gt;map setroomcoords &lt;area name&gt;&lt;reset&gt;
+
+&lt;orange&gt;(Staff Command)&lt;reset&gt; Assuming you are happy with your local copy of a map, sends commands to the
+game to set the x/y/z coordinates of all rooms. (Requires the 'at' command.)
+]])
+  end
+
+end
+
+
+function lotj.mapper.startMapping(areaName)
+  areaName = trim(areaName)
+  if #areaName == 0 then
+    if lotj.mapper.current and lotj.mapper.current.planet then
+      areaName = lotj.mapper.current.planet
+    else
+      lotj.mapper.log("Syntax: map start &lt;yellow&gt;&lt;area name&gt;&lt;reset&gt;")
+      return
+    end
+  end
+
+  if lotj.mapper.mappingArea ~= nil then
+    lotj.mapper.logError("Mapper already running in &lt;yellow&gt;"..lotj.mapper.mappingArea.."&lt;reset&gt;.")
+    return
+  end
+
+  local areaTable = getAreaTable()
+  if areaTable[areaName] == nil then
+    addAreaName(areaName)
+    lotj.mapper.log("Mapping in new area &lt;yellow&gt;"..areaName.."&lt;reset&gt;.")
+  else
+    lotj.mapper.log("Mapping in existing area &lt;yellow&gt;"..areaName.."&lt;reset&gt;.")
+  end
+  
+  lotj.mapper.mappingArea = areaName
+  lotj.mapper.lastMoveDirs = {}
+  lotj.mapper.processCurrentRoom()
+end
+
+
+function lotj.mapper.stopMapping()
+  if lotj.mapper.mappingArea == nil then
+    lotj.mapper.logError("Mapper not running.")
+    return
+  end
+  lotj.mapper.mappingArea = nil
+  lotj.mapper.lastMoveDirs = nil
+  lotj.mapper.log("Mapping &lt;red&gt;stopped&lt;reset&gt;. Don't forget to &lt;yellow&gt;map save&lt;reset&gt;!")
+end
+
+
+function lotj.mapper.deleteArea(areaName)
+  areaName = trim(areaName)
+  if #areaName == 0 then
+    lotj.mapper.log("Syntax: map deletearea &lt;yellow&gt;&lt;area name&gt;&lt;reset&gt;")
+    return
+  end
+
+  local areaTable = getAreaTable()
+  if areaTable[areaName] == nil then
+    lotj.mapper.logError("Area &lt;yellow&gt;"..areaName.."&lt;reset&gt; does not exist.")
+    return
+  end
+  
+  if areaName == lotj.mapper.mappingArea then
+    lotj.mapper.stopMapping()
+  end
+
+  deleteArea(areaName)
+  lotj.mapper.log("Area &lt;yellow&gt;"..areaName.."&lt;reset&gt; deleted.")
+end
+
+
+function lotj.mapper.shiftCurrentRoom(direction)
+  direction = trim(direction)
+  if #direction == 0 then
+    lotj.mapper.log("Syntax: map shift &lt;yellow&gt;&lt;direction&gt;&lt;reset&gt;")
+    return
+  end
+
+  local dir = dirObj(direction)
+  if dir == nil then
+    lotj.mapper.logError("Direction unknown: &lt;yellow&gt;"..direction.."&lt;reset&gt;")
+    return
+  end
+
+  local vnum = lotj.mapper.current.vnum
+  local room = lotj.mapper.getRoomByVnum(vnum)
+  if room ~= nil then
+    currentX, currentY, currentZ = getRoomCoordinates(vnum)
+    dx, dy, dz = unpack(dir.xyzDiff)
+    setRoomCoordinates(vnum, currentX+dx, currentY+dy, currentZ+dz)
+    updateMap()
+    centerview(vnum)
+  end
+end
+
+
+function lotj.mapper.saveMap()
+  saveMap(getMudletHomeDir() .. "/map.dat")
+  lotj.mapper.log("Map saved.")
+end
+
+
+function lotj.mapper.setRoomCoords(areaName)
+  if not gmcp.Char.Info.immLevel or gmcp.Char.Info.immLevel &lt; 102 then
+    lotj.mapper.logError("This command only works for imm characters.")
+    return
+  end
+  
+  local areaId = getAreaTable()[areaName]
+  if not areaId then
+    lotj.mapper.logError("Area not found by name "..areaName)
+    return
+  end
+  
+  for _, roomId in ipairs(getAreaRooms(areaId)) do
+    local x, y, z = getRoomCoordinates(roomId)
+    send("at "..roomId.." redit xyz "..x.." "..y.." "..z)
+  end
+end  
+
+
+------------------------------------------------------------------------------
+-- Event Handlers
+------------------------------------------------------------------------------
+
+
+function lotj.mapper.setup()
+  if not geyserMapper then
+    -- Preserve this as a global. We can only create one mapper in a profile, so if we
+    -- unload and reload this UI, we need to reuse what was created before.
+    geyserMapper = Geyser.Mapper:new({
+      x = 0, y = 0,
+      width = "100%",
+      height = "100%",
+    }, lotj.layout.upperRightTabData.contents["map"])
+  else
+    lotj.layout.upperRightTabData.contents["map"]:add(geyserMapper)
+    geyserMapper:raiseAll()
+  end
+  setMapZoom(15)
+
+  local hasAnyAreas = false
+  for name, id in pairs(getAreaTable()) do
+    if name ~= "Default Area" then
+      hasAnyAreas = true
+    end
+  end
+  if not hasAnyAreas then
+    loadMap(getMudletHomeDir().."/lotj-ui/starter-map.dat")
+  end
+
+  lotj.setup.registerEventHandler("sysDataSendRequest", lotj.mapper.handleSentCommand)
+  lotj.setup.registerEventHandler("gmcp.Room.Info", lotj.mapper.onEnterRoom)
+end
+
+function lotj.mapper.teardown()
+  lotj.layout.upperRightTabData.contents["map"]:remove(geyserMapper)
+  geyserMapper:hide()
+end
+
+
+-- Track the most recent movement command so we know which direction we moved when automapping
+function lotj.mapper.handleSentCommand(event, cmd)
+  -- If we're not mapping, don't bother
+  if lotj.mapper.mappingArea == nil then
+    return
+  end
+
+  local dir = dirObj(trim(cmd))
+  if dir ~= nil then
+    lotj.mapper.lastMoveDirs = lotj.mapper.lastMoveDirs or {}
+    table.insert(lotj.mapper.lastMoveDirs, dir)
+    lotj.mapper.logDebug("Pushed movement dir: "..dir.long)
+  end
+end
+
+
+function lotj.mapper.popMoveDir()
+  if not lotj.mapper.lastMoveDirs or #lotj.mapper.lastMoveDirs == 0 then
+    lotj.mapper.logDebug("Popped movement dir: nil")
+    return nil
+  end
+  local result = table.remove(lotj.mapper.lastMoveDirs, 1)
+  lotj.mapper.logDebug("Popped movement dir: "..result.long)
+  return result
+end
+
+
+-- Function used to handle a room that we've moved into. This will use the data on
+-- lotj.mapper.current, compared with lotj.mapper.last, to potentially create a new room and
+-- link it with an exit on the previous room.
+function lotj.mapper.processCurrentRoom()
+  local vnum = lotj.mapper.current.vnum
+  local moveDir = lotj.mapper.popMoveDir()
+  local room = lotj.mapper.getRoomByVnum(vnum)
+
+  if lotj.mapper.mappingArea == nil and room == nil then
+    lotj.mapper.logDebug("Room not found, but mapper not running.")
+    return
+  end
+
+  local lastRoom = nil
+  if lotj.mapper.last ~= nil then
+    lastRoom = lotj.mapper.getRoomByVnum(lotj.mapper.last.vnum)
+  end
+
+  -- Try to account for moving between visible and non-visible rooms
+  if moveDir ~= nil then
+    if not table.contains(gmcp.Room.Info.exits, revDirObj(moveDir.long).long) then
+      -- There was no return exit in this room matching the movement
+      if not table.is_empty(lotj.mapper.lastMoveDirs) then
+        -- There are additional movements in the table so test those
+        while not table.is_empty(lotj.mapper.lastMoveDirs) do
+          local tempDir = lotj.mapper.popMoveDir()
+
+          if table.contains(gmcp.Room.Info.exits, revDirObj(tempDir.long).long) then
+            -- This seems to be a match so use this one and empty out the last room as it is incorrect
+            moveDir = tempDir
+            lotj.mapper.last = nil
+            lastRoom = nil
+          end
+        end
+      end
+    end
+  end
+
+  -- Create the room if we don't have it yet
+  if room == nil then
+    lotj.mapper.log("Added new room: &lt;yellow&gt;"..lotj.mapper.current.name.."&lt;reset&gt;")
+    addRoom(vnum)
+    setRoomArea(vnum, lotj.mapper.mappingArea)
+    setRoomCoordinates(vnum, 0, 0, 0)
+    setRoomName(vnum, lotj.mapper.current.name)
+    room = lotj.mapper.getRoomByVnum(vnum)
+
+    -- Create stub exits in any known direction we see
+    for dir, state in pairs(lotj.mapper.current.exits) do
+      local exitDir = dirObj(dir)
+      if exitDir ~= nil then
+        setExitStub(vnum, exitDir.short, true)
+        if state == "C" then
+          setDoor(vnum, exitDir.short, 2)
+        end
+      end
+    end
+
+    local lastRoomAtPresetCoords = false
+    if lastRoom ~= nil then
+      -- Figure out if our last room was positioned by ingame room settings.
+      local lastX, lastY, lastZ = getRoomCoordinates(lotj.mapper.last.vnum)
+      if lotj.mapper.last.x == lastX and
+         lotj.mapper.last.y == lastY and
+         lotj.mapper.last.z == lastZ then
+        lastRoomAtPresetCoords = true
+      end
+    end
+
+    if lotj.mapper.current.x ~= nil and (not lastRoom or lastRoomAtPresetCoords) then
+      -- This room has x/y/z set ingame and we're not coming from a lastRoom with
+      -- a custom direction, so we should honor what the game said to use.
+      setRoomCoordinates(vnum, lotj.mapper.current.x, lotj.mapper.current.y, lotj.mapper.current.z)
+    elseif lastRoom ~= nil then
+      -- Position the room relative to the room we came from
+      local lastX, lastY, lastZ = getRoomCoordinates(lotj.mapper.last.vnum)
+      
+      -- If we recorded a valid movement command, use that direction to position this room
+      if moveDir ~= nil then
+        local dx, dy, dz = unpack(moveDir.xyzDiff)
+        lotj.mapper.log("Positioning new room "..moveDir.long.." of the previous room based on movement command.")
+        setRoomCoordinates(vnum, lastX+dx, lastY+dy, lastZ+dz)
+      else
+        -- We didn't have a valid movement command but we still changed rooms, so try to guess
+        -- where this room should be relative to the last.
+        
+        -- Find a stub with a door on the last room which matches a stub with a door on this room
+        -- This aims to handle cases where you've used a voice-activated locked door
+        local lastDoors = getDoors(lotj.mapper.last.vnum)
+        local currentDoors = getDoors(vnum)
+        local matchingStubDir = nil
+        for _, lastRoomStubDirNum in ipairs(getExitStubs1(lotj.mapper.last.vnum) or {}) do
+          local lastRoomStubDir = dirObj(lastRoomStubDirNum)
+
+          for _, currentRoomStubDirNum in ipairs(getExitStubs1(vnum) or {}) do
+            local currentRoomStubDir = dirObj(currentRoomStubDirNum)
+            if lastRoomStubDir.short == currentRoomStubDir.rev
+              and lastDoors[lastRoomStubDir.short] == 2
+              and currentDoors[currentRoomStubDir.short] == 2 then
+
+              matchingStubDir = lastRoomStubDir
+            end
+          end
+        end
+        
+        if matchingStubDir ~= nil then
+          local dx, dy, dz = unpack(matchingStubDir.xyzDiff)
+          setRoomCoordinates(vnum, lastX+dx, lastY+dy, lastZ+dz)
+          lotj.mapper.log("Positioning new room "..matchingStubDir.long.." of the previous room based on matching closed doors.")
+        else
+          -- If no matching stubs were found, just find a nearby location which isn't taken by either a stub or a real room.
+          for dir in pairs({"n", "e", "w", "s", "ne", "nw", "se", "sw", "u", "d"}) do
+            local dx, dy, dz = unpack(dirObj(dir).xyzDiff)
+            local overlappingRoomId = lotj.mapper.getRoomByCoords(lotj.mapper.mappingArea, lastX+dx, lastY+dy, lastZ+dz)
+            
+            local hasOverlappingStub = false
+            for _, stubDirNum in ipairs(getExitStubs1(lotj.mapper.last.vnum) or {}) do
+              if dirObj(stubDirNum) == dirObj(dir) then
+                hasOverlappingStub = true
+              end
+            end
+
+            if overlappingRoomId == nil and not hasOverlappingStub then
+              lotj.mapper.log("Exit unknown. Positioning new room "..dirObj(dir).long.." of the previous room.")
+              setRoomCoordinates(vnum, lastX+dx, lastY+dy, lastZ+dz)
+              break
+            end
+          end
+        end
+      end
+    end
+  end
+  
+  -- Link this room with the previous one if they have a matching set of exit stubs
+  if lastRoom ~= nil and moveDir ~= nil then
+    -- Always set the exit we took even if it wasn't a stub. The direction we just moved is our best
+    -- evidence of how rooms are connected, overriding any reverse-created exits made earlier if they
+    -- are different.
+    setExit(lotj.mapper.last.vnum, vnum, moveDir.short)
+
+    -- Only set the reverse exit (from current room back to where we came from) if it's a stub.
+    -- In the case of mazes or asymmetrical exits, this may be wrong but will be fixed on moving back
+    -- out through this exit.
+    for _, currentRoomStubDirNum in ipairs(getExitStubs1(vnum) or {}) do
+      local currentRoomStubDir = dirObj(currentRoomStubDirNum)
+      if moveDir.rev == currentRoomStubDir.short then
+        setExit(vnum, lotj.mapper.last.vnum, moveDir.rev)
+      end
+    end
+  end
+
+  centerview(vnum)
+end
+
+
+function lotj.mapper.checkAmenityLine(roomName, amenityName)
+  if lotj.mapper.mappingArea == nil then
+    return
+  end
+
+  amenityData = amenityEnvCodes[string.lower(amenityName)]
+  if amenityData == nil then
+    return
+  end
+  
+  -- Sanity check that the current room matches the name we just saw
+  local addAmenityRoom = nil
+  if lotj.mapper.current.name == roomName then
+    addAmenityRoom = lotj.mapper.current
+  else
+    return
+  end
+  
+  -- This is being invoked on seeing a room name and we don't want it mushed into that line.
+  echo("\n")
+
+  lotj.mapper.log("Set amenity &lt;yellow&gt;"..amenityName.."&lt;reset&gt; on room &lt;yellow&gt;"..addAmenityRoom.name.."&lt;reset&gt;")
+  setRoomEnv(addAmenityRoom.vnum, amenityData.envCode)
+  setRoomChar(addAmenityRoom.vnum, amenityData.symbol)
+  updateMap()
+end
+
+
+-- The vnum is always sent after the name and exits, so we can use it as a trigger for
+-- handling movement to a new room
+function lotj.mapper.onEnterRoom()
+  lotj.mapper.logDebug("Handling entered room, vnum "..gmcp.Room.Info.vnum)
+  if lotj.mapper.current ~= nil then
+    lotj.mapper.last = lotj.mapper.current
+  end
+  lotj.mapper.current = {
+    vnum = gmcp.Room.Info.vnum,
+    name = gmcp.Room.Info.name:gsub("&amp;.", ""),
+    exits = gmcp.Room.Info.exits or {},
+    planet = gmcp.Room.Info.planet,
+  }
+
+  -- This room has coordinates set in the game which we should use.
+  if gmcp.Room.Info.x ~= nil then
+    lotj.mapper.current.x = gmcp.Room.Info.x
+    lotj.mapper.current.y = gmcp.Room.Info.y
+    lotj.mapper.current.z = gmcp.Room.Info.z
+  end
+
+  -- If the new room has has a planet different than the last one and we don't have
+  -- an area for that planet yet, give a prompt about how to start mapping it.
+  if lotj.mapper.current.planet then
+    if lotj.mapper.last and lotj.mapper.last.planet ~= lotj.mapper.current.planet then
+      if getAreaTable()[lotj.mapper.current.planet] == nil then
+        lotj.mapper.log("Welcome to &lt;yellow&gt;"..lotj.mapper.current.planet.."&lt;reset&gt;. "..
+          "To begin mapping this area as you explore, type &lt;yellow&gt;map start&lt;reset&gt;.")
+        echo("\n")
+      end
+    end
+  end
+  
+  lotj.mapper.processCurrentRoom()
+end
+
+
+------------------------------------------------------------------------------
+-- Utility Functions
+------------------------------------------------------------------------------
+
+
+function lotj.mapper.log(text)
+  cecho("[&lt;cyan&gt;LOTJ Mapper&lt;reset&gt;] "..text.."\n")
+end
+
+function lotj.mapper.logDebug(text)
+  if lotj.mapper.debug then
+    lotj.mapper.log("&lt;green&gt;Debug:&lt;reset&gt; "..text)
+  end
+end
+
+function lotj.mapper.logError(text)
+  lotj.mapper.log("&lt;red&gt;Error:&lt;reset&gt; "..text)
+end
+
+function lotj.mapper.getRoomByVnum(vnum)
+  return getRooms()[vnum]
+end
+
+function lotj.mapper.getRoomByCoords(areaName, x, y, z)
+  local areaRooms = getAreaRooms(getAreaTable()[areaName]) or {}
+  for _, roomId in pairs(areaRooms) do
+    local roomX, roomY, roomZ = getRoomCoordinates(roomId)
+    if roomX == x and roomY == y and roomZ == z then
+      return roomId
+    end
+  end
+  return nil
+end
+
+function doSpeedWalk()
+  lotj.mapper.log("Speedwalking using these directions: " .. table.concat(speedWalkDir, ", ") .. "\n")
+  for _, dir in ipairs(speedWalkDir) do
+    send(dir, false)
+  end
+end
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+    <ScriptGroup isActive="yes" isFolder="yes">
+  <name>system-map</name>
+      <script/>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+      <Script isActive="yes" isFolder="no">
+  <name>system-map</name>
+        <script>lotj = lotj or {}
+lotj.systemMap = lotj.systemMap or {
+  mapRange = 2000,
+  radarItems = {},
+  genPoints = {},
+  genLabels = {}
+}
+local pointSize = 12
+local labelWidth = 200
+local labelHeight = 16
+
+local controlButtonStyle = [[
+  background-color: grey;
+  border: 2px solid white;
+]]
+
+function lotj.systemMap.setup()
+  disableTrigger("system-map-radar")
+
+  local tabContents = lotj.layout.upperRightTabData.contents["system"]
+  lotj.systemMap.container = Geyser.Label:new({}, tabContents)
+  lotj.systemMap.container:setStyleSheet([[
+    background-color: black;
+  ]])
+  lotj.systemMap.resizeToSquare()
+  lotj.setup.registerEventHandler("sysWindowResizeEvent", lotj.systemMap.resizeToSquare)
+
+  local zoomInButton = Geyser.Label:new({
+    x = "2%", y = 10,
+    width = 28, height = 28,
+  }, tabContents)
+  zoomInButton:setStyleSheet(controlButtonStyle)
+  zoomInButton:echo("+", "white", "c16b")
+  zoomInButton:setClickCallback(function()
+    if lotj.systemMap.mapRange &gt; 1000 then
+      lotj.systemMap.mapRange = lotj.systemMap.mapRange - 1000
+    elseif lotj.systemMap.mapRange == 1000 then
+      lotj.systemMap.mapRange = 500
+    else
+      return
+    end
+    lotj.systemMap.drawMap()
+  end)
+
+  local zoomOutButton = Geyser.Label:new({
+    x = "2%", y = 44,
+    width = 28, height = 28,
+  }, tabContents)
+  zoomOutButton:setStyleSheet(controlButtonStyle)
+  zoomOutButton:echo("-", "white", "c16b")
+  zoomOutButton:setClickCallback(function()
+    if lotj.systemMap.mapRange &gt;= 1000 then
+      lotj.systemMap.mapRange = lotj.systemMap.mapRange + 1000
+    elseif lotj.systemMap.mapRange == 500 then
+      lotj.systemMap.mapRange = 1000
+    else
+      return
+    end
+    lotj.systemMap.drawMap()
+  end)
+
+  local refreshButton = Geyser.Label:new({
+    x = "2%", y = 78,
+    width = 28, height = 28,
+  }, tabContents)
+  refreshButton:setStyleSheet(controlButtonStyle)
+  refreshButton:echo("R", "white", "c16b")
+  refreshButton:setClickCallback(function()
+    lotj.systemMap.maskNextRadarOutput = true
+    expandAlias("radar", false)
+  end)
+
+
+  local rangeCircle = rangeCircle or Geyser.Label:new({fillBg = 0}, lotj.systemMap.container)
+  rangeCircle:move(0, 0)
+
+  lotj.systemMap.rangeLabel = lotj.systemMap.rangeLabel or Geyser.Label:new({fillBg = 0}, lotj.systemMap.container)
+  lotj.systemMap.rangeLabel:resize(50, 20)
+  lotj.systemMap.rangeLabel:echo(lotj.systemMap.mapRange, "green", "10c")
+
+  local function positionRangeCircle()
+    local containerSize = lotj.systemMap.container:get_height()
+    lotj.systemMap.rangeLabel:move(containerSize-math.ceil(containerSize/10)-25, math.ceil(containerSize/10))
+    rangeCircle:resize(containerSize, containerSize)
+    rangeCircle:setStyleSheet([[
+      border: 1px dashed green;
+      border-radius: ]]..math.floor(containerSize/2)..[[px;
+    ]])
+  end
+  positionRangeCircle()
+  lotj.setup.registerEventHandler("sysWindowResizeEvent", positionRangeCircle)
+
+  lotj.setup.registerEventHandler("gmcp.Ship.Info", lotj.systemMap.drawMap)
+end
+
+function lotj.systemMap.resetItems()
+  lotj.systemMap.radarItems = {}
+end
+
+function lotj.systemMap.addItem(item)
+  table.insert(lotj.systemMap.radarItems, item)
+end
+
+function lotj.systemMap.drawMap()
+  lotj.systemMap.rangeLabel:echo(lotj.systemMap.mapRange, "green", "10c")
+
+  -- Hide any previously generated elements which we may be displaying
+  for _, elem in ipairs(lotj.systemMap.genPoints) do
+    elem:hide()
+  end
+  for _, elem in ipairs(lotj.systemMap.genLabels) do
+    elem:hide()
+  end
+
+  if not gmcp.Ship or not gmcp.Ship.Info or gmcp.Ship.Info.posX == nil then
+    return
+  end
+
+  local shipX = gmcp.Ship.Info.posX
+  local shipY = gmcp.Ship.Info.posY
+  local shipZ = gmcp.Ship.Info.posZ
+  local selfData = {name="You", x=shipX, y=shipY, z=shipZ}
+
+  local itemsToDraw = {}
+  table.insert(itemsToDraw, selfData)
+  for _, item in ipairs(lotj.systemMap.radarItems) do
+    if lotj.systemMap.dist(selfData, item) &lt;= lotj.systemMap.mapRange then
+      table.insert(itemsToDraw, item)
+    end
+  end
+
+  local drawnItems = {}
+  for i, item in ipairs(itemsToDraw) do
+    local point, label = lotj.systemMap.pointAndLabel(i)
+
+    local color = "yellow"
+    if item.class and string.match(item.class, "Pirated") then
+      color = "red"
+    elseif item == selfData then
+      color = "white"
+    end
+
+    point:resize(pointSize, pointSize)
+    point:setStyleSheet([[
+      border-radius: ]]..math.floor(pointSize/2)..[[px;
+      background-color: ]]..color..[[;
+    ]])
+
+    local x, y = lotj.systemMap.computeXY(selfData, item)
+    point:show()
+    point:move(x, y)
+
+    local labelXOffset, labelYOffset = lotj.systemMap.computeLabelPos(drawnItems, x, y)
+    local labelX = x+labelXOffset
+    local labelY = y+labelYOffset
+    label:show()
+    label:move(labelX, labelY)
+    lotj.systemMap.printLabels(point, label, color, labelXOffset, item, selfData)
+
+    table.insert(drawnItems, {x = x, y = y, labelX = labelX, labelY = labelY, labelXOffset = labelXOffset, labelYOffset = labelYOffset})
+  end
+end
+
+-- Add appropriate text to the point and label
+function lotj.systemMap.printLabels(point, label, color, labelXOffset, item, selfData)
+  local labelStr = item.name
+
+  -- Prepend an up/down arrow to show Z diff
+  local zDiff = item.z - selfData.z
+  if zDiff ~= 0 then
+    local arrowFontSize = 3 + math.floor(11 * math.abs(zDiff) / lotj.systemMap.mapRange + 0.5)
+    local arrowChar = "&amp;#x25B2;" -- Up arrow
+    if zDiff &lt; 0 then
+      arrowChar = "&amp;#x25BC;" -- Down arrow
+    end
+    point:echo(arrowChar, "black", arrowFontSize.."c")
+  else
+    point:echo("")
+  end
+
+  -- Append proximity and class
+  if item ~= selfData then
+    labelStr = labelStr.." ("..math.floor(lotj.systemMap.dist(item, selfData) + 0.5)
+    if item.class ~= nil then
+      labelStr = labelStr..", "..item.class
+    end
+    labelStr = labelStr..")"
+  end
+
+  -- Set alignment based on whether the label is to the right or left of the point
+  if labelXOffset &gt; 0 then
+    label:echo(labelStr, color, "11l")
+  else
+    label:echo(labelStr, color, "11r")
+  end
+end
+
+-- Based on the position, size of map, and zoom level, determine the X and Y placement for the given item
+function lotj.systemMap.computeXY(selfData, item)
+  local mapMinX = selfData.x-lotj.systemMap.mapRange
+  local mapMinY = selfData.y-lotj.systemMap.mapRange
+  local containerSize = lotj.systemMap.container:get_height()
+
+  local x = math.floor(containerSize * ((item.x - mapMinX) / (lotj.systemMap.mapRange*2)) + 0.5)
+  local y = math.floor(containerSize * (1 - (item.y - mapMinY) / (lotj.systemMap.mapRange*2)) + 0.5)
+
+  return x-pointSize/2, y-pointSize/2
+end
+
+-- Return true if the first rectancle overlaps with any part of the second rectangle
+local function overlaps(x1, y1, w1, h1, x2, y2, w2, h2)
+  local xOverlap = (x1 &gt;= x2 and x1 &lt;= x2+w2) or (x1+w1 &gt;= x2 and x1+w1 &lt;= x2+w2)
+  local yOverlap = (y1 &gt;= y2 and y1 &lt;= y2+h2) or (y1+h1 &gt;= y2 and y1+h1 &lt;= y2+h2)
+  return xOverlap and yOverlap
+end
+
+-- Determine whether a given rectangle overlaps with the points or labels in the given array of items
+local function anyOverlaps(x, y, w, h, items)
+  for _, item in ipairs(items) do
+    -- Overlap with this item's point?
+    if overlaps(x, y, w, h, item.x, item.y, pointSize, pointSize) then
+      return true
+    end
+    -- Overlap with this item's label?
+    if overlaps(x, y, w, h, item.labelX, item.labelY, labelWidth, labelHeight) then
+      return true
+    end
+  end
+  return false
+end
+
+-- Find a suitable label X and Y offset for a new label, attempting to avoid overlap with anything previously drawn
+function lotj.systemMap.computeLabelPos(drawnItems, itemX, itemY)
+  local labelXOffset = pointSize
+  local labelYOffset = pointSize
+
+  -- If we find an item at the same coords, simply put the label below the last one for those coords
+  local foundSameCoords = false
+  for _, item in ipairs(drawnItems) do
+    if item.x == itemX and item.y == itemY then
+      foundSameCoords = true
+      if item.labelY &gt; item.y then
+        labelYOffset = item.labelYOffset + labelHeight
+      else
+        labelYOffset = item.labelYOffset - labelHeight
+      end
+    end
+  end
+  if foundSameCoords then
+    return labelXOffset, labelYOffset
+  end
+
+  -- Try four different label positions to find one without any overlap
+  local offsetsToTry = {}
+  table.insert(offsetsToTry, {x = pointSize, y = pointSize})
+  table.insert(offsetsToTry, {x = pointSize, y = labelHeight * -1})
+  table.insert(offsetsToTry, {x = labelWidth * -1, y = labelHeight * -1})
+  table.insert(offsetsToTry, {x = labelWidth * -1, y = pointSize})
+  for _, offsets in ipairs(offsetsToTry) do
+    if not anyOverlaps(itemX+offsets.x, itemY+offsets.y, labelWidth, labelHeight, drawnItems) then
+      return offsets.x, offsets.y
+    end
+  end
+
+  -- We couldn't find a non-overlapping position, so just put it to the lower right
+  return labelXOffset, labelYOffset
+end
+
+-- Return existing (or create new) Geyser labels for a given point and label
+-- We store and reuse these so that we don't accumulate infinite label objects, since Geyser doesn't give us a way to delete elements, only hide them
+function lotj.systemMap.pointAndLabel(idx)
+  lotj.systemMap.genPoints[idx] = lotj.systemMap.genPoints[idx] or Geyser.Label:new({}, lotj.systemMap.container)
+  lotj.systemMap.genLabels[idx] = lotj.systemMap.genLabels[idx] or Geyser.Label:new({fillBg = 0, width = labelWidth, height = labelHeight}, lotj.systemMap.container)
+  return lotj.systemMap.genPoints[idx], lotj.systemMap.genLabels[idx]
+end
+
+-- Compute distance between one X/Y/Z coord and another
+function lotj.systemMap.dist(coordsA, coordsB)
+  local xDiff = math.abs(coordsA.x-coordsB.x)
+  local yDiff = math.abs(coordsA.y-coordsB.y)
+  local zDiff = math.abs(coordsA.z-coordsB.z)
+
+  local xyDiff = math.sqrt(xDiff*xDiff + yDiff*yDiff)
+  local totalDiff = math.sqrt(xyDiff*xyDiff + zDiff*zDiff)
+  return totalDiff
+end
+
+-- Resize the map to the largest possible square when the window dimensions change
+function lotj.systemMap.resizeToSquare()
+  local tabContents = lotj.layout.upperRightTabData.contents["system"]
+  local contH = tabContents:get_height()
+  local contW = tabContents:get_width()
+
+  local x = 0
+  local y = 0
+  local width = "100%"
+  local height = "100%"
+  if contW &gt;= contH then
+    width = contH
+    x = (contW-contH)/2
+  else
+    height = contW
+    y = (contH-contW)/2
+  end
+
+  lotj.systemMap.container:move(x, y)
+  lotj.systemMap.container:resize(width, height)
+end
+
+function lotj.systemMap.findTarget(targetName)
+  targetName = targetName:lower()
+  local target = nil
+  for _, item in ipairs(lotj.systemMap.radarItems) do
+    if item.name:lower():sub(1, #targetName) == targetName then
+      target = item
+    end
+  end
+  return target
+end
+
+function lotj.systemMap.log(text)
+  cecho("[&lt;cyan&gt;System Map&lt;reset&gt;] "..text.."\n")
+end
+</script>
+  <packageName/>
+<eventHandlerList>
+</eventHandlerList>
+</Script>
+</ScriptGroup>
+</ScriptPackage>
+  <AliasPackage>
+    <AliasGroup isActive="yes" isFolder="yes">
+  <name>autoresearch</name>
+      <script/>
+  <command/>
+  <packageName/>
+  <regex/>
+      <Alias isActive="yes" isFolder="no">
+  <name>autoresearch</name>
+        <script>lotj.autoResearch.command(matches[2])</script>
+  <command/>
+  <packageName/>
+  <regex>^autoresearch( ?.*)$</regex>
+</Alias>
+</AliasGroup>
+    <AliasGroup isActive="yes" isFolder="yes">
+  <name>comlink-info</name>
+      <script/>
+  <command/>
+  <packageName/>
+  <regex/>
+      <Alias isActive="yes" isFolder="no">
+  <name>comlinks</name>
+        <script>lotj.comlinkInfo.command(matches[2])</script>
+  <command/>
+  <packageName/>
+  <regex>^comlinks( ?.*)$</regex>
+</Alias>
+</AliasGroup>
+    <AliasGroup isActive="yes" isFolder="yes">
+  <name>galaxy-map</name>
+      <script/>
+  <command/>
+  <packageName/>
+  <regex/>
+      <Alias isActive="yes" isFolder="no">
+  <name>gmap-refresh</name>
+        <script>lotj.galaxyMap.resetData()
+
+enableTrigger("galaxy-map-refresh")
+send("starsystems map", false)
+send("planets", false)
+</script>
+  <command/>
+  <packageName/>
+  <regex>^gmap refresh$</regex>
+</Alias>
+</AliasGroup>
+    <AliasGroup isActive="yes" isFolder="yes">
+  <name>mapper</name>
+      <script/>
+  <command/>
+  <packageName/>
+  <regex/>
+      <Alias isActive="yes" isFolder="no">
+  <name>map</name>
+        <script>lotj.mapper.mapCommand(matches[2])</script>
+  <command/>
+  <packageName/>
+  <regex>^map( ?.*)$</regex>
+</Alias>
+</AliasGroup>
+    <AliasGroup isActive="yes" isFolder="yes">
+  <name>system-map</name>
+      <script/>
+  <command/>
+  <packageName/>
+  <regex/>
+      <Alias isActive="yes" isFolder="no">
+  <name>radar</name>
+        <script>-- Intercept the radar command to enable our radar scraping triggers.
+-- We don't want them to potentially fire on unrelated lines.
+enableTrigger("system-map-radar")
+send("radar", false)
+</script>
+  <command/>
+  <packageName/>
+  <regex>^r(a(d(a(r)?)?)?)?$</regex>
+</Alias>
+</AliasGroup>
+</AliasPackage>
+  <TimerPackage>
+</TimerPackage>
+  <TriggerPackage>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="no" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.grabSkills</name>
+        <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>1</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^-+Skills -+$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.grabSkills.skillLine</name>
+          <script>for str in matches[1]:gmatch("[^%%]+%s*") do
+  str = str:gsub('^%s*(.-)%s*$', '%1') -- Trim whitespace
+  local skill, pct = str:match("(.*)%s+([0-9]+)")
+  if skill then
+    skill = skill:gsub('^%s*(.-)%s*$', '%1') -- Trim whitespace
+    pct = tonumber(pct)
+    
+    if pct &lt; 90 then
+      if skill == "research" then
+        -- Always do research first if it's in the list
+        table.insert(lotj.autoResearch.researchList, 1, skill)
+      else
+        table.insert(lotj.autoResearch.researchList, skill)
+      end
+    end
+  end
+end
+
+setTriggerStayOpen("autoresearch.grabSkills", 1)</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^\s*[^%]+ +[0-9]+%.*$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.grabSkills.weaponsLine</name>
+          <script>setTriggerStayOpen("autoresearch.grabSkills", 1)</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^-+Weapons-+$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.grabSkills.featsLine</name>
+          <script>disableTrigger("autoresearch.grabSkills")</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^-+ Feats -+$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.next</name>
+        <script>if lotj.autoResearch.enabled then echo("\n"); expandAlias("autoresearch next", false) end</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^You search and search but can't find that information.$</string>
+<string>^You can't learn about that in books. Go find a teacher.$</string>
+<string>^You can't learn any more about that from books!$</string>
+<string>^You can't learn smuggling skills from a book!$</string>
+<string>^You aren't going to learn that from a book. Go find a Wookiee!$</string>
+<string>^You can't learn bounty hunting skills from a book!$</string>
+<string>^Go learn it the hard way, sissy.$</string>
+<string>^You're not going to learn force spells from a book. Trust me.$</string>
+<string>^You cannot learn more about that from books.$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.continue</name>
+        <script>if lotj.autoResearch.enabled then echo("\n"); expandAlias("autoresearch continue", false) end</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^You finish your studies and feel much more skilled.$</string>
+<string>^You study for hours on end, but fail to gather any knowledge.$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.interrupted</name>
+        <script>if lotj.autoResearch.enabled then lotj.autoResearch.log("Type 'autoresearch continue' to pick up where you left off.", true) end</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^You are interrupted and fail to finish your studies...$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>autoresearch.practiceEnd</name>
+        <script>if lotj.autoResearch.enabled and lotj.autoResearch.started then
+  lotj.autoResearch.log("You are already researching, or interrupted your previous session.", true)
+  lotj.autoResearch.log("You can either type 'autoresearch next' to continue researching from where you left off, OR Type 'autoresearch start' to re-calculate the resarch-queue.", false)
+elseif lotj.autoResearch.enabled then
+  disableTrigger("autoresearch.grabSkills")
+  lotj.autoResearch.started = true;
+
+  echo("\n")
+  lotj.autoResearch.initialCount = #(lotj.autoResearch.researchList or {})
+  if lotj.autoResearch.initialCount == 0 then
+    lotj.autoResearch.enabled = false
+    lotj.autoResearch.log("Nothing to research.")
+    return
+  end
+  lotj.autoResearch.log("Don't forget to 'bot start' if you won't be monitoring your screen as this runs.")
+  expandAlias("autoresearch continue", false)
+else
+  lotj.autoResearch.log("Type 'autoresearch start' to start researching all skills below 90%.", true)
+end</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>autoresearch</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^To see a shorter practice list, type PRACTICE &lt;class name&gt;.$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>comlink-info</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>store-comlink</name>
+        <script>lotj.comlinkInfo.registerComlink(matches.comlink, matches.channel, matches.encryption)
+echo("\n")
+lotj.comlinkInfo.log("Stored comlink: "..matches.comlink)
+lotj.comlinkInfo.log("Stored channel: "..matches.channel)
+lotj.comlinkInfo.log("Stored encryption: "..matches.encryption)
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>comlink-info</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^You tune (?&lt;comlink&gt;.*) to channel (?&lt;channel&gt;.*)\.$</string>
+<string>^You set (?P&lt;comlink&gt;.*) to encryption code (?P&lt;encryption&gt;.*)\.$</string>
+<string>^(Current comlink now\:)?(?P&lt;comlink&gt;.*) Frequency\:(?P&lt;channel&gt;.*) Encryption\:(?P&lt;encryption&gt;.*)$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>inventory-comlinks</name>
+        <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>1</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>comlink-info</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^You are carrying\:$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>inv-comlink-info</name>
+          <script>if not lotj.comlinkInfo.comlinks then
+  return
+end
+
+local line = lotj.comlinkInfo.cleanupComlinkName(matches[1])
+local comlink = lotj.comlinkInfo.comlinks[line]
+if comlink ~= nil then -- found a comlink with stored data
+  cecho(" &lt;yellow&gt;-&gt; &lt;gray&gt;(Chan:&lt;red&gt;" .. comlink.channel .. "&lt;gray&gt; Enc:&lt;red&gt;" .. comlink.encryption .. "&lt;gray&gt;" .. ((comlink.note and " Note:") or "") .. "&lt;red&gt;" .. ((comlink.note and comlink.note) or "") .. "&lt;gray&gt;)")
+end
+
+setTriggerStayOpen("inventory-comlinks", 1)
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>comlink-info</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^     (.*)$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>equipment-comlink</name>
+        <script>lotj.comlinkInfo.registerComlink(matches.comlink, matches.channel, matches.encryption)</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>comlink-info</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^\&lt;(.*)\&gt; +(?P&lt;comlink&gt;.*) \(Channel\: (?P&lt;channel&gt;.*?)\)( \(Code\: (?P&lt;encryption&gt;.*?)\))?$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>info-panel</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>spacetick</name>
+        <script>lotj.infoPanel.markSpaceTick()</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>info-panel</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^Remaining jump time:</string>
+<string>^Speed: [0-9]+  Fuel Level: [0-9]+%  Coords: [-0-9]+ [-0-9]+ [-0-9]+$</string>
+<string>^Target: .* [-0-9]+ [-0-9]+ [-0-9]+  \(Prox: [0-9]+\)</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>chaff</name>
+        <script>lotj.infoPanel.markChaff()</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>info-panel</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>A burst of chaff is released from the ship.</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>0</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>chaff-cleared</name>
+        <script>lotj.infoPanel.clearChaff()</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>info-panel</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>The chaff has cleared, leaving the ship vulnerable again.</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>0</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>chat</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>local</name>
+        <script>lotj.chat.routeMessage("local")</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^.+ (says|asks|exclaims|whispers)(,? .+)? '.*'$</string>
+<string>^'.*' .+ (says|asks|exclaims)(,? .+)?.$</string>
+<string>^You( .+)? (say|ask|exclaim|whisper)(,? .+)? '.*'$</string>
+<string>^'.*' you( .+)? (say|ask|exclaim)(,? .+)?.$</string>
+<string>^\(OSAY\) You say '.*'$</string>
+<string>^\(OSAY\) .* says '.*'$</string>
+<string>^.+ speaks in your mind '.*'$</string>
+<string>^You speak through your mind '.*'$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>commnet</name>
+        <script>lotj.chat.routeMessage("commnet")
+
+-- Track commnet messages to potentially squash a redundant translation
+-- message on the next line
+lotj.chat.commnetLastChannel = matches[2]
+lotj.chat.commnetLastMessage = matches[3]
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^CommNet ([0-9]+) \[.*\][()a-zA-Z&lt;&gt; ]*: (.*)</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>commnet-translated</name>
+        <script>if lotj.chat.commnetLastChannel == matches[2] and lotj.chat.commnetLastMessage == matches[3] then
+  deleteLine()
+  echo(" (Translated)")
+else
+  lotj.chat.routeMessage("commnet")
+end
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^.* buzzes '\(Translating channel ([0-9]+)\) (.*)'$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>clan</name>
+        <script>lotj.chat.routeMessage("clan")</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>{.*}&lt;.*&gt;\[[a-zA-Z'0-9- ]+\][()&lt;&gt;A-Za-z ]*: </string>
+<string>[Incoming Transmission from</string>
+<string>[Outgoing Transmission to</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>0</integer>
+<integer>0</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>ooc</name>
+        <script>lotj.chat.routeMessage("ooc")</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^\((OOC|IMM|RPC|NEWBIE)\) [#*]?[\w\-()]+: .*$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>immchat</name>
+        <script>lotj.chat.routeMessage("imm")</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^\( IMM \| CHAT \) .* mortchats to .* '.*'$</string>
+<string>^\( IMM \| CHAT \)\[.*\]: '.*'$</string>
+<string>^\( IMM \| CHAT \) You mortchat to .* '.*'$</string>
+<string>^ImmNet\[.*\]: .*$</string>
+<string>^CouncilNet\[.*\]: .*$</string>
+<string>^\(R\|P\|C\) .*: .*$</string>
+<string>^\(R\|P\|C\) .* '.*'$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>tell</name>
+        <script>lotj.chat.routeMessage("tell")</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>chat</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^\(OOC\) .* tells you '.*'$</string>
+<string>^\(OOC\) You tell .* '.*'$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>galaxy-map</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <TriggerGroup isActive="no" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>galaxy-map-refresh</name>
+        <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+</regexCodeList>
+        <regexCodePropertyList>
+</regexCodePropertyList>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>gather-planets</name>
+          <script>deleteLine()
+
+gatherPlanetsState = {
+  pendingBasic = {},
+  pendingResources = {},
+  pendingCommands = 0,
+}
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>1</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>Planet\s+Starsystem\s+Governed By\s+Notices</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planets-line</name>
+            <script>deleteLine()
+
+local line = matches[2]
+
+local function starts_with(str, start)
+   return str:sub(1, #start) == start
+end
+
+-- After all the planets there's a blank line
+if line == "" then
+  lotj.galaxyMap.enqueuePendingRefreshCommands()
+  return
+end
+
+line = line:gsub("  +", ";")
+local startIdx, _, planet, system, gov, notices = line:find("([^;]+);([^;]+);([^;]+);([^;]+)")
+if not startIdx then
+  gov = "None"
+  startIdx, _, planet, system, notices = line:find("([^;]+);([^;]+);([^;]+)")
+end
+if not startIdx then
+  echo("\n")
+  lotj.galaxyMap.log("Bad planet line: "..matches[2])
+  return
+end
+
+if planet ~= "Planet" then
+  lotj.galaxyMap.recordPlanet({
+    name = planet,
+    system = system,
+    gov = gov,
+  })
+
+  gatherPlanetsState.pendingBasic[planet] = true
+  gatherPlanetsState.pendingResources[planet] = true
+end
+
+setTriggerStayOpen("gather-planets", 1)
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>(.*)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="yes" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>gather-planet</name>
+          <script>gatherPlanetState = {
+  section = "basics"
+}
+
+deleteLine()
+moveCursor(0,getLineNumber()-1)
+deleteLine()
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>1</conditonLineDelta>
+  <mStayOpen>4</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>You use the datapad to lookup the information.</string>
+<string>--Planet Data: -+</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>0</integer>
+<integer>1</integer>
+          </regexCodePropertyList>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-name</name>
+            <script>gatherPlanetState.name = matches[2]</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>Planet: (.*)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-starsys</name>
+            <script>gatherPlanetState.system = matches[2]</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>Starsystem: (.*)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-coords</name>
+            <script>gatherPlanetState.coords = {
+  x = tonumber(matches[2]),
+  y = tonumber(matches[3]),
+  z = tonumber(matches[4]),
+}
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>Coordinates: ([0-9-]+) ([0-9-]+) ([0-9-]+)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-gov</name>
+            <script>gatherPlanetState.gov = matches[2]</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>Governed By: (.*)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-description-hdr</name>
+            <script>gatherPlanetState.section = "description"</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>--General Details: -+</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-resources-hdr</name>
+            <script>gatherPlanetState.section = "resources-basic"</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>--Planetary Resources: -+</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>resource-price</name>
+            <script>gatherPlanetState.section = "resources"
+
+local resource = matches[2]:match "^%s*(.-)%s*$"
+local price = tonumber(matches[3])
+
+gatherPlanetState.resources = gatherPlanetState.resources or {}
+gatherPlanetState.resources[resource] = price
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>^([\w ]*)\s+\( Price per unit: ([0-9.]+)\s*\)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>no-resources</name>
+            <script>gatherPlanetState.section = "resources"
+gatherPlanetState.resources = {}
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>(No resources available on this planet)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>0</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>freeport</name>
+            <script>gatherPlanetState.freeport = true</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>(.*) is a freeport.</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>tax</name>
+            <script>gatherPlanetState.taxRate = tonumber(matches[2])</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>Tax Rate: ([0-9]+)%</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>any-planet-line</name>
+            <script>-- Swallow lines and extend the triggers as long as we haven't found the end of the planet yet
+if gatherPlanetState ~= nil then
+  setTriggerStayOpen("gather-planet", 1)
+end
+deleteLine()
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>(.*)</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-empty-line</name>
+            <script>-- If we've gotten into the list of resources, an empty line means we're done
+if gatherPlanetState and gatherPlanetState.section == "resources" then
+  echo("\n")
+  lotj.galaxyMap.log("Collected resource data for "..gatherPlanetState.name)
+  lotj.galaxyMap.recordPlanet(gatherPlanetState)
+  
+  gatherPlanetsState.pendingResources[gatherPlanetState.name] = nil
+  gatherPlanetsState.pendingCommands = gatherPlanetsState.pendingCommands - 1
+  if gatherPlanetsState.pendingCommands == 0 then
+    lotj.galaxyMap.enqueuePendingRefreshCommands()
+  end
+
+  gatherPlanetState = nil
+end
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>^$</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>planet-end</name>
+            <script>echo("\n")
+lotj.galaxyMap.log("Collected basic data for "..gatherPlanetState.name)
+lotj.galaxyMap.recordPlanet(gatherPlanetState)
+
+gatherPlanetsState.pendingBasic[gatherPlanetState.name] = nil
+gatherPlanetsState.pendingCommands = gatherPlanetsState.pendingCommands - 1
+if gatherPlanetsState.pendingCommands == 0 then
+  lotj.galaxyMap.enqueuePendingRefreshCommands()
+end
+
+gatherPlanetState = nil
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>Use 'SHOWPLANET &lt;planet&gt; RESOURCES' for current resources.</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>0</integer>
+            </regexCodePropertyList>
+</Trigger>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>gather-starsystems</name>
+          <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>1</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>Listing known starsystems:</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>0</integer>
+          </regexCodePropertyList>
+          <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>system-line</name>
+            <script>local systemName = matches[2]:match "^%s*(.-)%s*$"
+local xCoord = tonumber(matches[3])
+local yCoord = tonumber(matches[4])
+
+if xCoord &gt;= -100 and xCoord &lt;= 100 and yCoord &gt;= -100 and yCoord &lt;= 100 then
+  lotj.galaxyMap.recordSystem(systemName, xCoord, yCoord)
+end
+
+setTriggerStayOpen("gather-starsystems", 1)
+deleteLine()
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+            <regexCodeList>
+<string>^(.*)\s+\(\s*([0-9-]+), ([0-9-]+)\s*\)$</string>
+            </regexCodeList>
+            <regexCodePropertyList>
+<integer>1</integer>
+            </regexCodePropertyList>
+</Trigger>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>no-datapad</name>
+          <script>echo("\n")
+lotj.galaxyMap.log("Error gathering galaxy map data. Please fix the problem and try again.")
+disableTrigger("galaxy-map-refresh")
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>You must hold a datapad to do this.</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>0</integer>
+          </regexCodePropertyList>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>showplanet-fail</name>
+          <script>gatherPlanetsState.pendingCommands = gatherPlanetsState.pendingCommands - 1
+if gatherPlanetsState.pendingCommands == 0 then
+  lotj.galaxyMap.enqueuePendingRefreshCommands()
+end
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>galaxy-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^You fail.$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>layout</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>leave-ship</name>
+        <script>lotj.layout.selectTab(lotj.layout.upperRightTabData, "map")
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>layout</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>You exit the ship.</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>0</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>ship-launched</name>
+        <script>lotj.layout.selectTab(lotj.layout.upperRightTabData, "system")
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>layout</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>The ship leaves the platform far behind as it flies into space</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>0</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>datanet-links</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="yes" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>datanet-link</name>
+        <script>for i = 1, #matches, 4 do
+  selectString(matches[i], 1)
+  setUnderline(true)
+  setLink([[send("datanet ]] .. matches[i] .. [[")]], "Datanet link: " .. matches[i])
+end</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>datanet-links</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>(?:("\w+.*?\w+"|';\w+.*?\w+'|\w+?)?):(\/(?:(\w|\d|_)+?\/?)+)</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>mapper</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>room-amenities</name>
+        <script>lotj.mapper.checkAmenityLine(matches[2], matches[3])</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>mapper</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^(.*) \[([^]]+)\]$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>invalid-dir</name>
+        <script>lotj.mapper.popMoveDir()</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>mapper</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^Alas, you cannot go that way.$</string>
+<string>^The .* is closed.$</string>
+<string>^You can't go that way,</string>
+<string>^You can't do that sitting down.$</string>
+<string>^Nah... You feel too relaxed...$</string>
+<string>^In your dreams, or what\?$</string>
+<string>^You are too exhausted.$</string>
+<string>^That room is private right now.$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+<integer>1</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+    <TriggerGroup isActive="yes" isFolder="yes" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>system-map</name>
+      <script/>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path/>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+      <regexCodeList>
+</regexCodeList>
+      <regexCodePropertyList>
+</regexCodePropertyList>
+      <Trigger isActive="no" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>system-map-radar</name>
+        <script>-- Trigger groups seem to fire the parent trigger on child matches
+if not matches or #matches == 0 then
+  return
+end
+
+-- Occasionally we catch the space prompt here. We want to ignore that.
+if string.match(matches[2], "Fuel Level:") then
+  return
+end
+
+if lotj.systemMap.maskNextRadarOutput then
+  deleteLine()
+end
+
+-- If we're already in the block of radar output, don't do any top-level setup
+if lotj.systemMap.inRadarOutput then
+  return
+end
+
+setTriggerStayOpen("system-map-radar", 1)
+lotj.systemMap.resetItems()
+lotj.systemMap.inRadarOutput = true
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>system-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>^(.*)\s+([-0-9]+) ([-0-9]+) ([-0-9]+)$</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>1</integer>
+        </regexCodePropertyList>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>radar-blank-line</name>
+          <script>if lotj.systemMap.maskNextRadarOutput then
+  deleteLine()
+end
+
+setTriggerStayOpen("system-map-radar", 1)
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>system-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+        <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>radar-item</name>
+          <script>local trimName = matches[2]:gsub("^%s*(.-)%s*$", "%1")
+
+if trimName == "Your Coordinates:" then
+  setTriggerStayOpen("system-map-radar", 0)
+  disableTrigger("system-map-radar")
+
+  echo("\n")
+  lotj.systemMap.log("Radar data collected.")
+  lotj.systemMap.maskNextRadarOutput = false
+  lotj.systemMap.inRadarOutput = false
+  lotj.systemMap.drawMap()
+
+  return
+end
+
+_, _, class, name = trimName:find("(.*) '(.*)'")
+if name == nil then
+  name = trimName
+end
+
+lotj.systemMap.addItem({
+  class = class,
+  name = name,
+  x = tonumber(matches[3]),
+  y = tonumber(matches[4]),
+  z = tonumber(matches[5]),
+})
+
+if lotj.systemMap.maskNextRadarOutput then
+  deleteLine()
+end
+setTriggerStayOpen("system-map-radar", 1)
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>system-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+          <regexCodeList>
+<string>^(.*)\s+([-0-9]+) ([-0-9]+) ([-0-9]+)$</string>
+          </regexCodeList>
+          <regexCodePropertyList>
+<integer>1</integer>
+          </regexCodePropertyList>
+</Trigger>
+</Trigger>
+      <Trigger isActive="yes" isFolder="no" isMultiline="no" isPerlSlashGOption="no" isColorizerTrigger="no" isFilterTrigger="no" isColorTrigger="" isColorTriggerFg="" isColorTriggerBg="">
+  <name>auto-radar</name>
+        <script>lotj.systemMap.maskNextRadarOutput = true
+expandAlias("radar", false)
+</script>
+  <triggerType>0</triggerType>
+  <conditonLineDelta>0</conditonLineDelta>
+  <mStayOpen>0</mStayOpen>
+  <mCommand/>
+  <packageName/>
+  <path>system-map</path>
+  <mFgColor>#ff0000</mFgColor>
+  <mBgColor>#ffff00</mBgColor>
+  <mSoundFile/>
+  <colorTriggerFgColor>#000000</colorTriggerFgColor>
+  <colorTriggerBgColor>#000000</colorTriggerBgColor>
+        <regexCodeList>
+<string>The ship leaves the platform far behind as it flies into space</string>
+<string>Hyperjump complete</string>
+        </regexCodeList>
+        <regexCodePropertyList>
+<integer>0</integer>
+<integer>0</integer>
+        </regexCodePropertyList>
+</Trigger>
+</TriggerGroup>
+</TriggerPackage>
+  <KeyPackage>
+</KeyPackage>
+</MudletPackage>

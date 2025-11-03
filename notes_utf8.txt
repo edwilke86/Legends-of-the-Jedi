@@ -1,0 +1,12 @@
+Iron Maw -7 41
+Current System:      Gordian Reach
+Current System X/Y:  (-16, 41)
+
+
+
+Iron Maw '-7 41'
+Crimson Tide '20 -5'
+Deadstar Depot '41 49'
+Skull Keeper '30 75'
+Hollow Haven '79 52'
+Explorer's Station '35 36'

@@ -1,0 +1,501 @@
+
+chuckle
+say Didn't even realize there were lockers here. 
+blink
+locker list
+lo
+ooc I've been working on a "Dynamic Music Module" in Foundry for a few months that currently has about 90 minutes of original music I've written, plus a (WIP) script that tracks things and automatically changes the music playing in your campaign based on settings, combat or not combat, party health, is it a boss fight, etc
+ooc Well I use it not just for mudlet. I make modules for Foundry VTT as well. I'm hoping to start selling one, too. 
+ooc Bruh, CoPilot via GitHub in VS Code is an absolute gamechanger. 
+clan Wooo, more money!
+sc
+nod
+2025
+Aj6fnqp3@!
+Oen
+n
+quit
+save
+afk 
+ooc I need to get the latest couple of expansions. Considering paying for the pass.
+ooc 73.43 years
+w
+e
+hmm
+study uniform
+push button
+lo self
+eq
+i
+osay OH NICE! I didn't realize it automatically colours the speech in an emote. I've been manually doing that.
+emote has a look of shock and confusion on his face at the mention of bombing, then says "Like I said, I have run cargo. I MIGHT have repaid them by now. I'm not even sure. And I was on Kashyyyk because it was part of my cargo running. I buy food from Kashyyyk, and bring it to Corellia, because they need it there. Then I bring metals to Kashyyyk. That's all. Nothing illegal about that. I am simply trying to pay back my financiers!" 
+emote has a look of shock and confusion on his face at the mention of bombing, then says &O"Like I said, I have run cargo. I MIGHT have repaid them by now. I'm not even sure. And I was on Kashyyyk because it was part of my cargo running. I buy food from Kashyyyk, and bring it to Corellia, because they need it there. Then I bring metals to Kashyyyk. That's all. Nothing illegal about that. I am simply trying to pay back my financiers! 
+help murder
+emote blinks at the mention of the Kimogila, as though he had truly forgetten about it.
+say "I give them some of my money, until it's been repayed, with a little interest. The Kimogila was just so I could learn to fly. I honeslty forgot about it. I hadn't even been flying the Freighter longer than a few runs. I think I might have covered the cost of the freighter and nothing else. Even the news will tell you how poor the Alliance is, I clearly wasn't funding anything.
+emote rocks back from the invisible barrage, catching himself with a webbed hand behind him. His bulbous eyes widen in terror for a moment before narrowing again in masking anger. "&OThey bought me a ship. I fly to make my own money. That's literally all I know. I fly my own route, which I determined on my own.&D" He gulps for air once, "&OThey didn't even tell me their names."
+help colour
+emote is masking his immense fear with anger. You would be able to feel the fear in him under the anger through the Force. 
+osay Cool, cool. I'm good with whatever. I'm not even the type to be upset if you permed this character, in such a situation. (I'm a newbie, big time, but I'll just make a new character in that situation, lol)
+osay Yup
+spit
+say Well congratulations, you have got yourself a freight runner. I know, prize of prizes, right?
+tone angry
+tone list
+ton
+say Of course not. All I know is I was stuck in space in a broken ship and someone jabbed me with a syringe. I woke here. 
+osay Grudgingly, even.
+sit
+emote does so, grudginly
+wear cloak
+get cloak
+say Why am I here?!
+glare robe
+rpc Heard, thank you. 
+osay Thank you. 
+glare
+RPC Anyone able to handle any Jail RP?
+RPC I have to leave but can't quit since I'm restrained. Do I just disconnect? 
+ooc I gots myself a question that is OOC but has some IC information....
+afk
+help rules1
+help account
+help multiplay
+rpc I am available for about 30 minutes to do any RP to work toward being let out of jail. 
+ooc I just want to script. 
+ooc Seven days? UGH
+help jail_guidelines
+help jail
+yell HELLO!?
+clan I need help. 
+open w
+' L
+' West
+osay Alright, I'm just gonna leave it up, then. I have to leave literally now. 
+osay Can i just quit? Or what?
+osay Well I have to go. This sucks. Intended on logging on for five minutes to say hi. 
+wa
+osay This is an *Oh dear... I've been impaled.* moment
+osay Oh, interesting. I have no idea what's happening. 
+osay Can I osay?
+help traitor
+help syringe
+help syring
+ooc I have no idea what's happening right now. 
+st
+stat
+ooc I can talk you through it more on the scripting channel in discord if you want. I'm a mudlet/scripting... almost expert LOL
+I can talk you through it more on the scripting channel in discord if you want. I'm a mudlet/scripting... almost expert LOL
+ooc (You can replace "target" with whatever command you want. Then NOTHING in Command. ANd in the big box below that says -- add your Lua code here. Put send("targetship " .. matches[2]) exactly. 
+ooc(You can replace "target" with whatever command you want. Then NOTHING in Command. ANd in the big box below that says -- add your Lua code here. Put send("targetship " .. matches[2]) exactly. 
+ooc If you want more complicated, with variable inputs, like targetship <shipname> you need a Regex in the pattern. And a lua script in the big box on the bottom and nothing in the Command field. A good regex in the pattern would be ^target (.*)$ . (You can replace "target" with whatever command you want. Then NOTHING in Command. ANd in the big box below that says -- add your Lua code here. Put send("targetship " .. matches[2]) exactly. 
+ooc If you want more complicated, with variable inputs, like &Rtargetship <shipname>&Y you need a Regex in the pattern. And a lua script in the big box on the bottom and nothing in the Command field. A good regex in the pattern would be &R^target (.*)$ &Y. (You can replace "target" with whatever command you want. Then NOTHING in Command. ANd in the big box below that says -- add your Lua code here. Put &Rsend("targetship " .. matches[2]) &Yexactly. 
+clan I need to get myself a hydrospanner and a toolkit, too, apparently to repair the ship now too.
+clan Obsidian Crown
+clan Empress-Class Super Freighter 
+repairship
+repair
+s
+clan Is anyone available? I apparently fell asleep in my ship and now I'm drifting in Corellian space with no fuel. 
+pilot
+calc corell
+radar
+leave
+open
+cb deals
+hmmm
+cb deals corellia
+cb getresources all
+cb planets
+lua print(27.91*.85)
+lua print(2791*85)
+lua cecho(2791*85)
+lua cecho(27.91*0.85)
+lua cecho(27.91*.85)
+showplanet kashyyyk resources 
+cb resources corellia
+sellcargo obsidian common 1
+cb resources
+showplanet Corellia resources
+sigh
+cb gov BCCA
+credits
+buycargo obsidian common 1
+showplanet Corellia
+listcargo Obsidian
+help tax
+cb resources alderaan
+cb deals alderaan
+cb getresources alderaan
+lua for p,m in pairs(CB.Data.markets) do local c=0; for _ in pairs(m) do c=c+1 end; cecho(string.format("%s: %d resources\n", p, c)) end
+lua display(CB.Data.markets["Alderaan"])
+cb deals lorrd
+cb getresources reset
+clan So I was able to see information on Yavin and Atollon earlier on my datapad, but now... I cannot. 
+eye
+showplanet atollon
+planets
+showplanet yavin resources
+showplanet Yavin
+showplanet Yavin IV
+cb deals Lorrd
+cb help
+showplanet mon resources
+BCCA
+lua print(CB.__alias_deals)
+lua display(CB.Data.planets)
+cb planets list
+showplanet Alderaan resources
+lua cb_resetAllData()
+lua disableTrigger("cb_planets_header", true)
+lua enableTrigger("cb_planets_header", false)
+lua enableTrigger("cb_planets_header", true)
+lua display(CB.Capture.planets)
+lua print(exists("cb_planets_header", "trigger"))
+cb govlist
+cb planet list
+clan Thank you. I shall remember that. 
+hello
+lua tempTrigger("test", function() cecho("\n<red>LINE: [" .. (line or "NIL") .. "]<white>\n") end)
+cb planets debug
+lua cecho("\n<green>CB exists: " .. tostring(CB ~= nil) .. "<white>\n")
+cb test
+test
+clan So.... Is there a way or a place I can store credits beyond the ten allowed bank accounts at five million each and the two million I can carry on my person? 
+help bank
+currentcom compact
+currentcom
+coml
+com
+comlink
+locker close
+help locker
+credit
+help credit
+help money
+help credits
+put 100000 credits locker 4
+locker label 4 Ensign Kelk
+locker laber 4 1
+locker laber 4 Jornu
+locker open 4
+locker open
+locker purchase
+locker
+map save
+map stop
+map start Empress
+lko
+bot status
+clan Ensign Kelk, on comms. 
+Neoshain
+level
+bot
+study datapad
+bot start
+lua cb_listPlanets()
+sellcargo obsidian food all
+hail spaceport
+bank 16712 withdraw 500
+bank 16712 deposit 9441
+bank 16712 deposit 40000
+bank 16712 deposit 50000
+bank list
+bank
+help hack
+secure
+bank open
+bank deposit 50000
+hail bank
+donate 1800000
+land corellia gamma
+land
+chan -all
+chan -ooc
+course 1567 -10000 21812
+hyp
+calc corellian
+calc mytar
+ooc #Rimshot.mp3
+ooc Who is nobody and why is he holding the piloting controls?
+land kashyyyk rwook
+course 3900 3900 3900
+ooc California Butterfly
+ooc June bug. 
+clan Is it possible to customize a ship with more cargo, or faster engines or anything?
+calc
+calc stop
+refuel obsidian
+study data
+ent obsi
+open obsi
+land iron 1
+face iron
+ooc Man this hauler takes forever to turn
+face maw
+calc local 500 500 500
+speed 38
+calc '-7 41'
+speed 0
+showplanet Alderaan
+lua cb_listPlanets() 
+calc '-8 42'
+calc '-16, 42'
+calc 
+lua cb_where()
+lua cb_help()
+planet
+buycargo obsidian food 9500
+sellcargo obsidian common all
+clan Apologies, Lieutenant, I just noticed you asked me a question. To be honest, for now, I'd like to help in this manner. There will come a day I want to fight in that manner. But for now, I feel this is where I'll be best used. 
+clan It certainly is. I have another million ready for donation. 
+lua getProfitPerHour()
+clan Ensgin Kelk reporting in. 
+lua cb_best("Spice", 50)
+lua cb_demoSeed()
+nav
+help nav
+talk Ah, I see, thank you. 
+talk what about UFG?
+talk What do the "notices" mean on my datapad when I look at the &kplanets&k readout?
+chat What do the "notices" mean on my datapad when I look at the &kplanets&k readout?
+showclan rebel
+lua gmcp
+lang
+lua currentRoute = 2
+close
+ent obs
+prac
+ooc Yeah, I'm fixing to have to leave for a bit, and I know you can bot study, so I'm gonna set that up real quick, then. 
+ooc Can I study the same object over and over again? Is there any benefit?
+help study
+study bag
+study
+ooc Well I have the basic framework down, now. Now it's just a matter of making it grab the appropriate data on a regular basis. 
+bot 
+autoresearch continue
+ooc Thank you! I'm working on a smart cargo-bot that will keep diplomatic relations into consideration. 
+chan +all
+chan +a;;
+ooc Is there a command to see diplomatic status between factions?
+chan +ooc
+who Is there a command to see diplomatic status between factions?
+diplomacy
+autoresearch start
+land kashyyyk a coastal
+help bot
+sellcargo obsidian all
+say Whoa
+whoa
+bot cancel
+ponder
+clan Excellent. I'm making about 400,000 credits per hour of run-time. 
+lua profit
+ship owned
+lua cecho(getProfitPerHour())
+lua startTime = os.time(getTime()) - 3600
+lua startTime
+lua startTime = os.time(getTime())
+lua getTime()
+lu startTime
+lua startTime = getTime() - 3600
+PROFIT
+Profit
+profit
+calc mytaranor
+lua currentRoute = 1
+showplanet kashyyyk resourses 
+time
+launch
+clan Ensign Kelk on comms. 
+clan May the Force be with you. 
+clan First donation completed. I am signing off for the evening and will continue running in the morning. Thank you for your support. 
+say First donation completed. I am signing off for the evening and will continue running in the morning. Thank you for your support. 
+lua enterShip()
+lua profit = 0
+lua send("donate " .. profit/2)
+lua echo("donate " .. profit/2)
+hail
+lua profit/2
+land corellia
+course  1567 -10000 21812
+clan Heard, thank you. 
+clan Where's the safest place for me to park and bed down for the night?
+calc '-16, 41'
+help death
+clan I'm glad you were already here. 
+clan Thank you very much master Jedi. 
+clan Ensign Kelk reporting in. 
+sal
+say Thank you, very much.
+osay I'm working IRL and automated cargo running is PERFECT for right now. 
+say I'd like to maybe secure the promotion and get back to running more freight, if that's okay?
+clan I thought I saw some indication it was more cost effective to do so in bulk. But it's risky apparently. 
+clan Seems I need to tweak my automation slave circuits on how often we refuel. 
+ooc LOL
+ooc Makes no sense. 
+ooc Another SWR I play..... the ship explodes if it runs out of fuel. 
+help mobile
+who
+clan Yeah, I see the good Jedi's ship. 
+clan I do need assistance. 
+clan Not enough to make the landing approach
+clan Any way to fully turn off the engine? The... ship won't explode if it hits zero will it?
+clan I'm in orbit now. 
+clan Negative. 
+clan Above Kashyyyk. Will that let me land?
+clan I have 26 units of fuel left. I am almost to orbit. 
+clan They are off now. 
+clan I have almost no fuel left. 
+clan Oh, fierfek. 
+clan I am
+buycargo obsidian common 9500
+clan I'll be there as soon as this big mama can. She's a mighty slow thing. 
+clan It looks good. Want to meet at Kashyyyk? I usually land at the Coastal Landing pad, less traffic there. 
+clan It's quite alright. I can meet you somewhere in a bit once I make sure my programming is done correctly? I want to do a complete circuit with no manual input at least once. 
+clan I believe I have rigged the slave circuits on my new ship to do a simple automatic run from Kashyyyk to Corellia. I will begin regular donations to the clan funds shortly. 
+lua currentRoute
+osay You purchased 9500 units of Common metals for 180257 credits.
+lua send("sellcargo " .. shipNameShort .. " " .. cargo .. " all")
+lua echo("sellcargo " .. shipNameShort .. " " .. cargo .. "all")
+lua send("buycargo " .. shipNameShort .. " " .. cargo .. "all")
+stat Circulator
+lua cargo
+osay You purchased 9500 units of Food for 119315 credits.
+osay You sell \d+ units of (\w*).* for \d+ credits\.
+help cargo
+help comlink
+comm
+Jornu
+buycargo obsidian common 6000
+buycargo obsidian common 10000
+showplanet kashyyyk resources
+showplanet corellia resources
+lua send("donate " .. profit/2
+lua profit = 51699 - 7613 - 3129
+sellcargo
+course away circulator
+lua profit = profit - 7613
+config -commas
+config
+lua profit = profit - 61295
+course 3900 3900
+buycargo obsidian food 5000
+buycargo 
+showplanet kashyyk resources
+showplanet corellia
+showplanet kashyyyk
+listcargo
+loadc
+load
+datam view 4
+datam view 3
+calc Mytaranor
+datam view 1
+lua send("refuel " .. shipNameShort)
+lua send("refuel " .. shipNluaameShort)
+lua send("refuel " .. shipName.. " 1000")
+lua send("refuel " .. shipName.. 1000)
+lua echo("refuel " .. shipName)
+lua send("refuel " .. shipName)
+lua refuelShip()
+lua leaveShip()
+rename Jornu Obsidian Crown
+land maw
+course 500 500 500
+clan Whooooeeeee slow mama. 
+Iron Maw
+clan Thank you!
+help feats
+navigator
+help navigator
+navstat
+clan I can refuel at the Maw, correct?
+smile
+ent jorn
+open jornu
+emote looks over his new ship and grins, his chin tendrils shaking with excitement. I'll start working on her now!
+osay That's a metric ton of words.
+say Did it work?
+trade epiphany black
+say A freighter would be more than enough. 
+osay One of my voice students canceled, so I'm free for another 20 minutes or so
+bow
+1
+land yavin great
+land yavin
+course 0 0 0 
+hail vent I am going to go ahead and head to Yavin, actually. Good hunting
+hail I am going to head to Yavin, actually. 
+course away vent
+speed 81
+undock 1
+undock 
+dock venturi 79912
+dock vent
+clan Oh. 
+face vent
+speed 1
+face venturi
+clan Something is wrong. Nav Readout puts me at -17 41
+clan I came out of hyperspace and I'm in some sort of asteroid field. 
+clan Or... did I?
+clan I just got there. 
+clan *sighing* Apologies. I see that now. 
+help chart
+chart Gordian
+clan What's the Sector that Yavin is in, again? 
+calc gordian
+stars
+starts
+stat 
+head
+heading
+stat venturi
+speed 
+undock
+osay Yeah, Thursdays are cracy
+osay I have to go teach a pair of voice lessons again, in a bit, actually. 
+say I think I'm good. 
+rem
+remember
+osay Stupid triggers
+osay WHAT THE HECK
+say I'm... afraid I never actually got your name, actually. *chuckle*
+say Not yet. 
+greet all
+clan Docking Complete. 
+dock venturi
+autopilot
+clan I have arrived. Speed, All stop. 
+clan Launching now.,
+4
+ent epiphany
+open epiphany
+clan Renamed. What next?
+rename rescuer Epiphany I
+clan Aye.
+land iron
+calc local 500 500 0
+clan On my way to the Maw
+closeb all
+closeb 1
+help hangar
+closehangar
+ent rescue
+open rescuer
+clan Figured it out. 
+loadship maestro rescuer 1
+loadship maestro
+renameship Mini Rescuer
+renameship Rescuer
+help rename
+clan Found it. Thank you. How can I load my Fighter into the Corvette?
+ne
+u
+nw
+hail workshop
+sw
+clan Now... I need to find may way back to the Cargo Landing Pad. I'm lost. *sigh*
+se
+enter

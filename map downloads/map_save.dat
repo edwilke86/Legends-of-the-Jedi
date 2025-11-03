@@ -1,0 +1,6 @@
+return {{[ [[recall]] ] = {2},[ [[ignore_patterns]] ] = {3},[ [[prompt_pattern]] ] = {4},[ [[move_methods]] ] = {5},},
+{},
+{},
+{[ [[]] ] = [=[^%[.*%]]=],},
+{},
+}

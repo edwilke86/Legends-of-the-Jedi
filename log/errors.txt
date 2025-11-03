@@ -1,0 +1,220 @@
+Loading map(1) "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/lotj-ui/starter-map.dat" at 2025-09-30T13:01:13 report
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/lotj-ui/starter-map.dat".
+[ INFO ]  - Successfully read the map file (0.00s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.00s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-09-30T19:41:15 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-09-30#15-14-40map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.00s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-01T11:42:50 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-01#11-42-47map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.00s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-02T08:04:53 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/autosave.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-02T19:08:27 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-02#19-08-19map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-03T06:31:59 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-02#21-42-50map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-04T05:35:04 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-04#05-34-50map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-04T07:41:26 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-04#07-41-16map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-04T07:48:30 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-04#07-48-22map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-04T08:34:53 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-04#08-34-47map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-04T08:55:01 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-04#08-54-56map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-05T13:30:39 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-05#08-55-31map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-06T16:59:45 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-06#14-11-27map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-16T05:58:56 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-06#17-15-48map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-31T15:29:27 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-16#05-59-13map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-31T15:39:49 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-31#15-39-46map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-31T16:23:12 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-31#16-23-08map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-31T16:24:24 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-31#16-24-17map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-31T16:39:23 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-31#16-36-44map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-10-31T20:44:53 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-31#16-39-38map.dat".
+[ INFO ]  - Successfully read the map file (0.02s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-11-01T04:58:56 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-10-31#21-43-43map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
+################# Loading map(2) at 2025-11-03T08:24:02 report #################
+================================== Map issues ==================================
+[ INFO ]  - Reading map. Format version: 20. File: "C:/Users/edwil/.config/mudlet/profiles/Legends of the Jedi/map/2025-11-01#04-59-08map.dat".
+[ INFO ]  - Successfully read the map file (0.03s), checking some consistency details...
+[ INFO ]  - Area id numbering is satisfactory.
+[ INFO ]  - Room id numbering is satisfactory.
+[  OK  ]  - Auditing of map completed (0.01s). Enjoy your game...
+================================= Area issues =================================
+================================= Room issues =================================
+################################ End of report ################################
